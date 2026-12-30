@@ -70,15 +70,46 @@ let sock = null;
 let isReady = false;
 let pollTimer = null;
 
+const resolvedJids = new Map();
+
+const resolveJid = async (phone) => {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (!digits) return null;
+  if (resolvedJids.has(digits)) return resolvedJids.get(digits);
+
+  const candidates = [digits];
+  if (digits.startsWith("549") && digits.length === 13) {
+    candidates.push(`54${digits.slice(3)}`);
+  } else if (digits.startsWith("54") && !digits.startsWith("549") && digits.length === 12) {
+    candidates.push(`549${digits.slice(2)}`);
+  }
+
+  for (const cand of candidates) {
+    try {
+      const [result] = await sock.onWhatsApp(cand);
+      if (result && result.exists && result.jid) {
+        console.log(`Número ${digits} resuelto a JID: ${result.jid}`);
+        resolvedJids.set(digits, result.jid);
+        return result.jid;
+      }
+    } catch (err) {
+      console.error(`Error consultando onWhatsApp(${cand}):`, err.message);
+    }
+  }
+  return toJid(digits);
+};
+
 const sendWhatsApp = async (profileId, text) => {
   if (!sock || !isReady) return false;
-  const jid = toJid(config.phones && config.phones[profileId]);
+  const phone = config.phones && config.phones[profileId];
+  const jid = await resolveJid(phone);
   if (!jid) return false;
   try {
     await sock.sendMessage(jid, { text });
+    console.log(`Mensaje enviado a ${profileId} (${jid})`);
     return true;
   } catch (err) {
-    console.error(`Error enviando mensaje a ${profileId}:`, err.message);
+    console.error(`Error enviando mensaje a ${profileId} (${jid}):`, err?.data || err?.message || err);
     return false;
   }
 };

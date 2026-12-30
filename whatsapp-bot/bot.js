@@ -41,6 +41,8 @@ const config = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
 let sock = null;
 let ready = false;
 let qrWindowOpened = false;
+let reconnectTimer = null;
+let cachedVersion = null;
 
 const getSock = () => sock;
 const isReady = () => ready;
@@ -96,71 +98,103 @@ const handleIncomingMessage = async (msg) => {
   await impresora.handleCommand(jid, text);
 };
 
-const startBot = async () => {
-  const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-  const { version } = await fetchLatestBaileysVersion();
-
-  sock = makeWASocket({
-    version,
-    auth: state,
-    logger: pino({ level: "silent" }),
-    printQRInTerminal: false,
-  });
-
-  sock.ev.on("creds.update", saveCreds);
-
-  sock.ev.on("messages.upsert", async ({ messages, type }) => {
-    if (type !== "notify" || !Array.isArray(messages)) return;
-    for (const msg of messages) {
-      try {
-        await handleIncomingMessage(msg);
-      } catch (err) {
-        console.error("Error procesando mensaje entrante:", err.message);
-      }
-    }
-  });
-
-  sock.ev.on("connection.update", async (update) => {
-    const { connection, lastDisconnect, qr } = update;
-    if (qr) {
-      console.log("\nEscaneá este QR con el WhatsApp del celular extra (Dispositivos vinculados):");
-      qrcode.generate(qr, { small: true });
-      try {
-        await QRCode.toFile(QR_PNG_PATH, qr, { width: 320, margin: 2 });
-        fs.writeFileSync(
-          QR_HTML_PATH,
-          `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="refresh" content="3"><title>Vincular WhatsApp Bot</title><style>body{font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#111418;color:#eef1f5}img{background:#fff;padding:14px;border-radius:12px;margin:16px 0}</style></head><body><h2>Escaneá este QR con el celular extra</h2><p>WhatsApp → Dispositivos vinculados → Vincular un dispositivo</p><img src="./qr.png?t=${Date.now()}" alt="QR WhatsApp" /><small>Se actualiza solo cada 3 segundos</small></body></html>`,
-          "utf8"
-        );
-        if (!qrWindowOpened && process.platform === "win32") {
-          qrWindowOpened = true;
-          exec(`start "" "${QR_HTML_PATH}"`);
-        }
-      } catch {
-        // Ignore QR image write errors
-      }
-    }
-
-    if (connection === "open") {
-      ready = true;
-      qrWindowOpened = false;
-      try { if (fs.existsSync(QR_PNG_PATH)) fs.unlinkSync(QR_PNG_PATH); } catch {}
-      try { if (fs.existsSync(QR_HTML_PATH)) fs.unlinkSync(QR_HTML_PATH); } catch {}
-      console.log("WhatsApp conectado correctamente (Bot unificado activo).");
-      seguimientos.start();
-      recordatorios.start();
-    } else if (connection === "close") {
-      ready = false;
-      seguimientos.stop();
-      recordatorios.stop();
-      const code = lastDisconnect?.error?.output?.statusCode;
-      const shouldReconnect = code !== DisconnectReason.loggedOut;
-      console.log("Conexión cerrada. Reconectando:", shouldReconnect);
-      if (shouldReconnect) {
-        setTimeout(startBot, 5000);
-      }
-    }
-  });
+const scheduleReconnect = (delayMs = 5000) => {
+  if (reconnectTimer) return;
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    startBot();
+  }, delayMs);
 };
+
+const startBot = async () => {
+  try {
+    const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+    try {
+      const latest = await fetchLatestBaileysVersion();
+      cachedVersion = latest.version;
+    } catch (err) {
+      console.warn("No se pudo consultar la última versión de WA, reintentando con caché:", err.message);
+    }
+
+    sock = makeWASocket({
+      ...(cachedVersion ? { version: cachedVersion } : {}),
+      auth: state,
+      logger: pino({ level: "silent" }),
+      printQRInTerminal: false,
+      keepAliveIntervalMs: 25000,
+    });
+
+    sock.ev.on("creds.update", saveCreds);
+
+    sock.ev.on("messages.upsert", async ({ messages, type }) => {
+      if (type !== "notify" || !Array.isArray(messages)) return;
+      for (const msg of messages) {
+        try {
+          await handleIncomingMessage(msg);
+        } catch (err) {
+          console.error("Error procesando mensaje entrante:", err.message);
+        }
+      }
+    });
+
+    sock.ev.on("connection.update", async (update) => {
+      const { connection, lastDisconnect, qr } = update;
+      if (qr) {
+        console.log("\nEscaneá este QR con el WhatsApp del celular extra (Dispositivos vinculados):");
+        qrcode.generate(qr, { small: true });
+        try {
+          await QRCode.toFile(QR_PNG_PATH, qr, { width: 320, margin: 2 });
+          fs.writeFileSync(
+            QR_HTML_PATH,
+            `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="refresh" content="3"><title>Vincular WhatsApp Bot</title><style>body{font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#111418;color:#eef1f5}img{background:#fff;padding:14px;border-radius:12px;margin:16px 0}</style></head><body><h2>Escaneá este QR con el celular extra</h2><p>WhatsApp → Dispositivos vinculados → Vincular un dispositivo</p><img src="./qr.png?t=${Date.now()}" alt="QR WhatsApp" /><small>Se actualiza solo cada 3 segundos</small></body></html>`,
+            "utf8"
+          );
+          if (!qrWindowOpened && process.platform === "win32") {
+            qrWindowOpened = true;
+            exec(`start "" "${QR_HTML_PATH}"`);
+          }
+        } catch {
+          // Ignore QR image write errors
+        }
+      }
+
+      if (connection === "open") {
+        ready = true;
+        qrWindowOpened = false;
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+        try { if (fs.existsSync(QR_PNG_PATH)) fs.unlinkSync(QR_PNG_PATH); } catch {}
+        try { if (fs.existsSync(QR_HTML_PATH)) fs.unlinkSync(QR_HTML_PATH); } catch {}
+        console.log("WhatsApp conectado correctamente (Bot unificado activo).");
+        seguimientos.start();
+        recordatorios.start();
+      } else if (connection === "close") {
+        ready = false;
+        seguimientos.stop();
+        recordatorios.stop();
+        const code = lastDisconnect?.error?.output?.statusCode;
+        const shouldReconnect = code !== DisconnectReason.loggedOut;
+        console.log(`Conexión cerrada (código ${code ?? "desconocido"}). Reconectando:`, shouldReconnect);
+        if (shouldReconnect) {
+          scheduleReconnect(5000);
+        }
+      }
+    });
+  } catch (err) {
+    ready = false;
+    console.error("Error iniciando Baileys, reintentando en 10s:", err.message);
+    scheduleReconnect(10000);
+  }
+};
+
+process.on("unhandledRejection", (err) => {
+  console.error("UnhandledRejection:", err?.message || err);
+});
+
+process.on("uncaughtException", (err) => {
+  console.error("UncaughtException:", err?.message || err);
+});
 
 startBot();

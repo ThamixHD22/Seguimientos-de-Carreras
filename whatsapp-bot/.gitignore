@@ -3,6 +3,7 @@ auth_info/
 config.json
 sent_state.json
 reminders.json
+codigos_state.json
 tmp_prints/
 qr.png
 qr.html

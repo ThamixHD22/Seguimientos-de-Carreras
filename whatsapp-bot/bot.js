@@ -20,10 +20,12 @@ const { createSeguimientosModule } = require("./modules/seguimientos");
 const { createRecordatoriosModule } = require("./modules/recordatorios");
 const { createStockCasaModule } = require("./modules/stockCasa");
 const { createImpresoraModule } = require("./modules/impresora");
+const { createCodigosModule } = require("./modules/codigos");
 
 const CONFIG_PATH = path.join(__dirname, "config.json");
 const STATE_PATH = path.join(__dirname, "sent_state.json");
 const REMINDERS_PATH = path.join(__dirname, "reminders.json");
+const CODIGOS_STATE_PATH = path.join(__dirname, "codigos_state.json");
 const TMP_PRINTS_DIR = path.join(__dirname, "tmp_prints");
 const AUTH_DIR = path.join(__dirname, "auth_info");
 const QR_PNG_PATH = path.join(__dirname, "qr.png");
@@ -48,6 +50,7 @@ const seguimientos = createSeguimientosModule({ config, sender, isReady, statePa
 const recordatorios = createRecordatoriosModule({ sender, isReady, remindersPath: REMINDERS_PATH });
 const stockCasa = createStockCasaModule({ config, sender });
 const impresora = createImpresoraModule({ config, sender, getSock, tmpDir: TMP_PRINTS_DIR });
+const codigos = createCodigosModule({ sender, statePath: CODIGOS_STATE_PATH });
 
 const HELP_MENU = [
   "🤖 *Comandos del Bot:*",
@@ -56,11 +59,14 @@ const HELP_MENU = [
   "• `!borrar <número>` — Eliminar un recordatorio",
   "• `!compras` / `!faltantes` — Ver qué falta comprar en StockCasa",
   "• `!stock <producto>` — Buscar un producto en StockCasa",
+  "• `!contraseña` — Activar/desactivar reenvío de códigos en este chat",
   "• `!impresora` — Ver estado de la HP 410",
   "• *Enviar PDF, Word (.doc/.docx) o Excel (.xls/.xlsx)* — Lo imprime directo en la HP 410",
 ].join("\n");
 
 const handleIncomingMessage = async (msg) => {
+  await codigos.handleIncomingCode(msg);
+
   if (!sender.isAuthorizedMessage(msg)) return;
 
   const jid = msg.key.remoteJid;
@@ -86,6 +92,7 @@ const handleIncomingMessage = async (msg) => {
 
   if (await recordatorios.handleCommand(jid, text)) return;
   if (await stockCasa.handleCommand(jid, text)) return;
+  if (await codigos.handleCommand(jid, text)) return;
   await impresora.handleCommand(jid, text);
 };
 

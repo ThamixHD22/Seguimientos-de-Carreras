@@ -123,6 +123,24 @@ const sendWhatsApp = async (profileId, text) => {
   }
 };
 
+const sendWhatsAppImage = async (profileId, imageDataUrl, caption) => {
+  if (!sock || !isReady) return false;
+  const phone = config.phones && config.phones[profileId];
+  const jid = await resolveJid(phone);
+  if (!jid) return false;
+  try {
+    const base64 = String(imageDataUrl || "").split(",")[1];
+    if (base64) {
+      await sock.sendMessage(jid, { image: Buffer.from(base64, "base64"), caption });
+      console.log(`Instantánea enviada a ${profileId} (${jid})`);
+      return true;
+    }
+  } catch (err) {
+    console.error(`Error enviando foto a ${profileId}, reintentando como texto:`, err?.data || err?.message || err);
+  }
+  return sendWhatsApp(profileId, caption);
+};
+
 const checkFirebaseAndNotify = async () => {
   if (!isReady) return;
   try {
@@ -136,9 +154,11 @@ const checkFirebaseAndNotify = async () => {
     const loveNotes = Array.isArray(data.loveNotes) ? data.loveNotes : [];
     const reminders = Array.isArray(data.reminders) ? data.reminders : [];
     const exams = Array.isArray(data.exams) ? data.exams : [];
+    const stories = Array.isArray(data.stories) ? data.stories : [];
 
-    // En el primer arranque, marcamos las notas y recordatorios existentes (salvo los programados a futuro) como vistos.
+    // En el primer arranque, marcamos las notas, recordatorios e instantáneas existentes como vistos.
     const sentRemList = Array.isArray(sent.sentRemIds) ? sent.sentRemIds : (sent.sentHighRemIds || []);
+    const sentStoryList = Array.isArray(sent.sentStoryIds) ? sent.sentStoryIds : [];
     if (!sent.initialized) {
       sent.sentNoteIds = loveNotes
         .filter((n) => n.notifyMode !== "scheduled" || isScheduledDue(n.notifyDate, n.notifyTime))
@@ -146,12 +166,14 @@ const checkFirebaseAndNotify = async () => {
       sent.sentRemIds = reminders
         .filter((r) => r.notifyMode !== "scheduled" || isScheduledDue(r.notifyDate, r.notifyTime))
         .map((r) => r.id);
+      sent.sentStoryIds = stories.map((s) => s.id);
       sent.initialized = true;
       saveSentState(sent);
-      console.log("Estado inicial sincronizado. Esperando nuevos recordatorios y notitas...");
+      console.log("Estado inicial sincronizado. Esperando nuevos recordatorios, notitas e instantáneas...");
       return;
     }
     sent.sentRemIds = sentRemList;
+    sent.sentStoryIds = sentStoryList;
 
     // 1. Notitas de apoyo (al momento o en la fecha/hora programada)
     for (const note of loveNotes) {
@@ -189,7 +211,29 @@ const checkFirebaseAndNotify = async () => {
       }
     }
 
-    // 3. Resumen diario a la hora configurada (recordatorios de hoy/mañana y mesas próximas)
+    // 3. Instantáneas nuevas -> envía la foto y aviso a la otra persona
+    for (const story of stories) {
+      if (!story || !story.id || sent.sentStoryIds.includes(story.id)) continue;
+      const author = data.profiles.find((p) => p.id === story.authorId);
+      const authorName = author ? author.name : "Tu pareja";
+      const captionLines = [`📸 *Nueva instantánea de ${authorName}*`];
+      if (story.caption) captionLines.push(story.caption);
+      captionLines.push("Mirala en la app: https://thamixhd22.github.io/Seguimientos-de-Carreras/");
+      const caption = captionLines.join("\n");
+
+      const recipients = data.profiles.filter((p) => p.id !== story.authorId);
+      let anySent = false;
+      for (const rec of recipients) {
+        const ok = await sendWhatsAppImage(rec.id, story.imageData, caption);
+        if (ok) anySent = true;
+      }
+      if (anySent) {
+        sent.sentStoryIds.push(story.id);
+        saveSentState(sent);
+      }
+    }
+
+    // 4. Resumen diario a la hora configurada (recordatorios de hoy/mañana y mesas próximas)
     const now = new Date();
     const today = todayIso();
     if (now.getHours() >= DIGEST_HOUR && sent.lastDigestDate !== today) {

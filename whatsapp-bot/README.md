@@ -1,20 +1,59 @@
-# Bot de WhatsApp · Gustavo & Flor
+# Bot de WhatsApp Unificado
 
-Este bot lee tu base de Firebase (`salas/gustavo-flor`) y envía mensajes por WhatsApp usando tu número extra cuando:
-- Llega una **notita de apoyo** nueva (aviso al instante).
-- Se carga un **recordatorio importante** nuevo (aviso al instante).
-- Todos los días a las **09:00 hs** (configurable) manda un resumen con los recordatorios que vencen hoy/mañana y las mesas de examen próximas.
+Este bot mantiene **una sola sesión de WhatsApp (Baileys)** corriendo en Termux o PC y agrupa 4 módulos independientes en `modules/`:
 
-## Cómo usarlo (una sola vez)
+1. **`modules/seguimientos.js`**: Lee Firebase (`salas/gustavo-flor`) y envía notitas de apoyo, recordatorios de la app, avisos de instantáneas y resumen diario.
+2. **`modules/recordatorios.js`**: Recordatorios personales por comandos de WhatsApp (`!rec`, `!recs`, `!borrar`).
+3. **`modules/stockCasa.js`**: Consulta el Supabase de `Stock-Casa` para mostrar la lista de compras (`!compras`, `!faltantes`, `!stock <producto>`).
+4. **`modules/impresora.js`**: Recibe un PDF por WhatsApp y lo imprime en tu **HP Ink Tank Wireless 410 series** (`!impresora` para diagnosticar).
 
-1. Instalá **Node.js** (versión LTS) desde `https://nodejs.org` si no lo tenés en tu PC.
-2. En esta carpeta (`whatsapp-bot`), copiá `config.example.json` y renombralo a `config.json`.
-3. Abrí `config.json` y poné los números reales de Gustavo y Flor con código de país (sin `+` ni espacios, ej: `5493794123456`).
-4. Abrí PowerShell o la terminal dentro de `whatsapp-bot` y ejecutá:
-   ```bash
-   npm install
-   npm start
-   ```
-5. La primera vez te va a mostrar un **código QR** en pantalla: escanealo desde el celular extra en **WhatsApp → Dispositivos vinculados → Vincular un dispositivo**.
+---
 
-> `config.json` y `auth_info/` están en `.gitignore` para que nunca se suban tus números ni tu sesión a GitHub.
+## Comandos disponibles por WhatsApp
+
+- `!ayuda` — Muestra la lista de comandos.
+- `!rec en 30m sacar el agua` — Recordatorio relativo (`m`, `h`, `d`).
+- `!rec 18:30 llamar al médico` — Hoy a esa hora (o mañana si ya pasó).
+- `!rec hoy 21:00 estudiar` / `!rec mañana 09:00 pagar la luz`
+- `!rec 15/01 10:00 turno dentista`
+- `!recs` — Ver recordatorios pendientes.
+- `!borrar 1` — Borrar el recordatorio #1.
+- `!compras` o `!faltantes` — Lista de mercadería que falta comprar en **StockCasa**.
+- `!stock arroz` — Consultar stock de un producto puntual.
+- `!impresora` — Ver estado y formatos aceptados por la HP 410.
+- **Enviar un archivo PDF** — Se descarga y se imprime directo.
+
+---
+
+## Configuración (`config.json`)
+
+Copiá `config.example.json` a `config.json` (o agregá las secciones nuevas a tu `config.json` actual):
+
+- **`allowedNumbers`**: Lista de números habilitados para mandar comandos o PDFs (ej. `["5493794000000"]`).
+- **`stockCasa`**: Ya viene con la URL y clave pública de `Stock-Casa`. Si tu base tiene RLS activado, completá `email` y `password` con tu usuario de StockCasa.
+- **`printer`**:
+  - `ip`: IP local de tu HP Ink Tank Wireless 410 (podés verla imprimiendo la hoja de información de red desde la impresora o en el router).
+  - `mode`: `"ipp"` (directo por red sin instalar nada) o `"cups"` (recomendado en Termux si la HP 410 no acepta PDF directo por IPP).
+  - `requireCommandToPrint`: `false` imprime cualquier PDF que envíes; `true` exige escribir `imprimir` en el comentario del archivo.
+
+### Si la HP 410 pide `mode: "cups"` en Termux
+Algunas HP Inkjet solo aceptan formatos raster (PWG/URF) por IPP y rechazan PDF directo. En ese caso, en Termux:
+
+```bash
+pkg update && pkg install cups
+cupsd
+lpadmin -p hp410 -E -v ipp://TU_IP_IMPRESORA/ipp/print -m everywhere
+```
+
+Y en `config.json` ponés `"mode": "cups"` y `"cupsPrinter": "hp410"`.
+
+---
+
+## Ejecución
+
+```bash
+npm install
+npm start
+```
+
+> `config.json`, `auth_info/`, `sent_state.json`, `reminders.json` y `tmp_prints/` están en `.gitignore` para no subir datos personales a GitHub.

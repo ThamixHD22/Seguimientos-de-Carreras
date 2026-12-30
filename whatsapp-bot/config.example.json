@@ -6,5 +6,25 @@
   "phones": {
     "gustavo": "5493794000000",
     "flor": "5493794000001"
+  },
+  "allowedNumbers": [
+    "5493794000000",
+    "5493794000001"
+  ],
+  "allowGroups": true,
+  "allowedGroups": [],
+  "stockCasa": {
+    "supabaseUrl": "https://avstwyeggocmzmnvfxjj.supabase.co",
+    "supabaseKey": "sb_publishable_PMXbPp53lNQr-nTln7GgeQ_Zf2X4sq8",
+    "email": "",
+    "password": ""
+  },
+  "printer": {
+    "mode": "ipp",
+    "ip": "192.168.1.50",
+    "port": 631,
+    "ippPath": "/ipp/print",
+    "cupsPrinter": "hp410",
+    "requireCommandToPrint": false
   }
 }

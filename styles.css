@@ -1,15 +1,15 @@
 :root {
-  --bg: #f6f7f8;
+  --bg: #f8f9fa;
   --surface: #ffffff;
-  --surface-subtle: #eef0f2;
-  --border: #dfe3e8;
-  --border-strong: #c9cfd7;
-  --text: #181c22;
-  --text-muted: #565f6b;
-  --text-soft: #7b8490;
+  --surface-subtle: #f0f2f5;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --text: #111315;
+  --text-muted: #5a626e;
+  --text-soft: #858d99;
 
-  --accent: #1e7f82;
-  --accent-soft: #e3f3f3;
+  --accent: #111315;
+  --accent-soft: #eceef1;
   --accent-contrast: #ffffff;
 
   --ok: #25704f;
@@ -22,28 +22,28 @@
   --danger-soft: #fbeceb;
   --neutral-soft: #eef0f2;
 
-  --ambient: none;
-  --shadow-sm: 0 1px 2px rgba(18, 22, 28, 0.05);
-  --shadow-md: 0 12px 32px rgba(18, 22, 28, 0.1);
-  --radius: 12px;
-  --radius-sm: 8px;
+  --ambient: radial-gradient(900px 320px at 50% -140px, rgba(17, 19, 21, 0.04), transparent 70%);
+  --shadow-sm: 0 1px 2px rgba(17, 19, 21, 0.035);
+  --shadow-md: 0 14px 36px rgba(17, 19, 21, 0.08);
+  --radius: 14px;
+  --radius-sm: 9px;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 html[data-theme="dark"] {
-  --bg: #111418;
-  --surface: #181c22;
-  --surface-subtle: #20252d;
-  --border: #282f39;
-  --border-strong: #394250;
-  --text: #eef1f5;
-  --text-muted: #9fa8b5;
-  --text-soft: #737d8b;
+  --bg: #090a0c;
+  --surface: #111317;
+  --surface-subtle: #181b21;
+  --border: #22262e;
+  --border-strong: #313742;
+  --text: #f1f3f5;
+  --text-muted: #9aa2af;
+  --text-soft: #6c7480;
 
-  --accent: #2ba5a8;
-  --accent-soft: color-mix(in srgb, var(--accent) 18%, #181c22);
-  --accent-contrast: #0d1d1e;
+  --accent: #f1f3f5;
+  --accent-soft: rgba(255, 255, 255, 0.08);
+  --accent-contrast: #090a0c;
 
   --ok: #5bc293;
   --ok-soft: rgba(91, 194, 147, 0.14);
@@ -53,11 +53,11 @@ html[data-theme="dark"] {
   --info-soft: rgba(120, 167, 240, 0.14);
   --danger: #ea7b71;
   --danger-soft: rgba(234, 123, 113, 0.15);
-  --neutral-soft: #222730;
+  --neutral-soft: #1a1e24;
 
-  --ambient: radial-gradient(900px 320px at 50% -140px, rgba(43, 165, 168, 0.10), transparent 70%);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 18px 44px rgba(0, 0, 0, 0.48);
+  --ambient: radial-gradient(900px 320px at 50% -140px, rgba(255, 255, 255, 0.035), transparent 70%);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 20px 48px rgba(0, 0, 0, 0.55);
 }
 
 /* Flor: fondo rosita cremita suave con acento verde oscuro (independiente del tema global) */
@@ -93,9 +93,9 @@ html[data-theme="light"][data-profile-theme="flor"] {
 
 /* Vista Juntos: equilibrio sutil entre los dos colores */
 html[data-theme="dark"][data-profile-theme="juntos"] {
-  --ambient: radial-gradient(520px 260px at 25% -120px, rgba(43, 165, 168, 0.11), transparent 70%),
+  --ambient: radial-gradient(520px 260px at 25% -120px, rgba(255, 255, 255, 0.04), transparent 70%),
              radial-gradient(520px 260px at 75% -120px, rgba(45, 138, 97, 0.14), transparent 70%);
-  --accent-contrast: #ffffff;
+  --accent-contrast: #090a0c;
 }
 
 *,
@@ -417,9 +417,9 @@ body {
 
 /* Notitas de apoyo */
 .love-banner {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-soft) 75%, var(--surface)), var(--surface));
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
-  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent-soft) 36%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border));
+  border-radius: 16px;
   padding: 16px 18px;
   margin-bottom: 18px;
   box-shadow: var(--shadow-sm);
@@ -431,45 +431,123 @@ body {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .love-banner-title {
   margin: 0;
-  font-size: 0.95rem;
-  font-weight: 700;
-  display: flex;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  color: var(--text);
+}
+
+.love-banner-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .love-notes-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
 }
 
 .love-note-card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 10px 13px;
+  border-radius: 12px;
+  padding: 12px 14px 12px 16px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.love-note-card::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 12px;
+  bottom: 12px;
+  width: 2.5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.love-note-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.love-note-body {
+  min-width: 0;
+  flex: 1;
 }
 
 .love-note-text {
-  font-size: 0.94rem;
+  font-size: 0.9rem;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.48;
+  color: var(--text);
+  word-break: break-word;
 }
 
 .love-note-meta {
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
+  color: var(--text-soft);
+  margin-top: 6px;
+}
+
+.love-note-del {
+  border: none;
+  background: transparent;
+  color: var(--text-soft);
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  opacity: 0.55;
+  flex-shrink: 0;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.love-note-card:hover .love-note-del {
+  opacity: 1;
+}
+
+.love-note-del:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+  opacity: 1;
+}
+
+.love-empty-hint {
+  font-size: 0.84rem;
   color: var(--text-muted);
-  margin-top: 3px;
+  padding: 4px 2px;
 }
 
 .love-presets {
@@ -483,9 +561,9 @@ body {
 .stories-bar {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  margin-bottom: 18px;
+  border-radius: 16px;
+  padding: 15px 18px;
+  margin-bottom: 16px;
   box-shadow: var(--shadow-sm);
 }
 
@@ -495,45 +573,40 @@ body {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .stories-bar-title {
   margin: 0;
-  font-size: 0.92rem;
-  font-weight: 700;
-  display: flex;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
-.streak-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+.stories-ttl-pill {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  background: linear-gradient(135deg, rgba(255, 138, 43, 0.18), rgba(244, 63, 94, 0.18));
-  color: #f97316;
-  border: 1px solid rgba(249, 115, 22, 0.35);
-}
-
-.streak-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.75rem;
-  color: var(--text-muted);
 }
 
 .stories-strip {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: 16px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding: 2px 2px 4px;
+  scrollbar-width: none;
+}
+
+.stories-strip::-webkit-scrollbar {
+  display: none;
 }
 
 .story-item {
@@ -547,35 +620,35 @@ body {
   padding: 0;
   cursor: pointer;
   color: var(--text);
-  min-width: 72px;
+  min-width: 66px;
   flex-shrink: 0;
 }
 
 .story-ring {
   position: relative;
-  width: 68px;
-  height: 68px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
-  padding: 3px;
-  background: linear-gradient(135deg, var(--accent), #e06d94);
+  padding: 2.5px;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 40%, #e06d94));
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.15s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
 }
 
 .story-count-pill {
   position: absolute;
   bottom: -2px;
   right: -2px;
-  min-width: 20px;
-  height: 20px;
+  min-width: 19px;
+  height: 19px;
   padding: 0 5px;
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-contrast);
   border: 2px solid var(--surface);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -583,15 +656,20 @@ body {
 }
 
 .story-item:hover .story-ring {
-  transform: scale(1.05);
+  transform: translateY(-2px) scale(1.03);
 }
 
 .story-ring.is-add {
   background: var(--surface-subtle);
-  border: 2px dashed var(--border-strong);
-  font-size: 1.5rem;
-  font-weight: 700;
+  border: 1.5px solid var(--border-strong);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.story-item:hover .story-ring.is-add {
+  border-color: var(--accent);
   color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .story-thumb {
@@ -603,18 +681,195 @@ body {
 }
 
 .story-label {
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 600;
-  max-width: 74px;
+  max-width: 70px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .story-sub {
-  font-size: 0.68rem;
-  color: var(--text-muted);
+  font-size: 0.66rem;
+  color: var(--text-soft);
   margin-top: -4px;
+}
+
+/* Racha + Mascota en Topbar */
+.streak-header-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 10px 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+
+.streak-header-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-subtle);
+}
+
+.streak-header-btn:active {
+  transform: translateY(1px);
+}
+
+.streak-header-btn.is-done {
+  border-color: color-mix(in srgb, #f59e0b 45%, var(--border));
+  background: color-mix(in srgb, #f59e0b 10%, var(--surface));
+}
+
+.streak-header-pet {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.streak-header-label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.streak-header-count {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.streak-header-btn.is-done .streak-header-count {
+  background: rgba(245, 158, 11, 0.18);
+  color: #f59e0b;
+}
+
+/* Modal Mascota de Racha */
+.streak-pet-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 20px 16px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface-subtle));
+  border: 1px solid var(--border);
+  gap: 8px;
+}
+
+.streak-pet-avatar {
+  width: 104px;
+  height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: pet-float 3.2s ease-in-out infinite;
+}
+
+@keyframes pet-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.streak-pet-stage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.streak-pet-days {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.streak-pet-mood {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  max-width: 34ch;
+}
+
+.streak-daily-checks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.streak-check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.streak-check-pill.is-ok {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.pet-species-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pet-species-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.pet-species-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.pet-species-btn.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
 }
 
 .story-viewer-modal {
@@ -786,6 +1041,7 @@ body {
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.28);
 }
 
 .icon-btn {
@@ -1747,5 +2003,15 @@ html:not([data-theme="dark"]) .icon-moon { display: block; }
   .profile-btn {
     padding: 5px 9px;
     font-size: 0.78rem;
+  }
+  .streak-header-label {
+    display: none;
+  }
+  .streak-header-btn {
+    padding: 0 8px 0 6px;
+    gap: 5px;
+  }
+  .pet-species-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

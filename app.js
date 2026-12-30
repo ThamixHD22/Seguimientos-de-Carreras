@@ -40,7 +40,7 @@
         career: "Licenciatura en Sistemas de Información",
         university: "FaCENA · UNNE · Corrientes",
         planYear: "2009/2010",
-        accent: "#2BA5A8",
+        accent: "#111315",
         passGrade: 6,
         unitLabel: "hs",
         extraRequirement: "Título intermedio: Analista Programador Universitario (17 materias + Inglés)",
@@ -126,6 +126,7 @@
     loveNotes: [],
     stories: [],
     streakLog: {},
+    streakPet: { species: "cat", name: "Mishi" },
   };
 
   const STORY_TTL_MS = 24 * 60 * 60 * 1000;
@@ -312,6 +313,39 @@
     }
   };
 
+  const PET_SPECIES = {
+    cat: { label: "Gatito", defaultName: "Mishi" },
+    dog: { label: "Perrito", defaultName: "Toby" },
+    fox: { label: "Zorrito", defaultName: "Kitsune" },
+    panda: { label: "Pandita", defaultName: "Bambú" },
+  };
+
+  const normalizeStreakPet = (raw) => {
+    const species = raw && PET_SPECIES[raw.species] ? raw.species : "cat";
+    const name = raw && typeof raw.name === "string" && raw.name.trim() ? raw.name.trim().slice(0, 24) : PET_SPECIES[species].defaultName;
+    return { species, name };
+  };
+
+  const migrateGustavoAccent = (data) => {
+    if (!data || !Array.isArray(data.profiles)) return false;
+    const g = data.profiles.find((p) => p.id === "gustavo");
+    if (!g) return false;
+    const oldAccents = new Set(["#2ba5a8", "#1e7f82"]);
+    if (!g.accent || oldAccents.has(String(g.accent).trim().toLowerCase())) {
+      g.accent = "#111315";
+      return true;
+    }
+    return false;
+  };
+
+  const getProfileVisualAccent = (profile) => {
+    if (!profile) return "#111315";
+    const isFlor = profile.theme === "flor" || profile.id === "flor";
+    if (isFlor) return profile.accent || "#1B4332";
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    return isDark ? "#e5e7eb" : "#111315";
+  };
+
   const normalizeStateData = (raw) => {
     if (!raw || !Array.isArray(raw.profiles)) return null;
     return {
@@ -322,6 +356,7 @@
       loveNotes: Array.isArray(raw.loveNotes) ? raw.loveNotes : [],
       stories: pruneExpiredStories(Array.isArray(raw.stories) ? raw.stories : []),
       streakLog: raw.streakLog && typeof raw.streakLog === "object" ? raw.streakLog : {},
+      streakPet: normalizeStreakPet(raw.streakPet),
       profiles: raw.profiles.map((p) => ({
         ...p,
         subjects: Array.isArray(p.subjects)
@@ -391,7 +426,7 @@
     if (syncState.lastAppliedAt && remotePayload.updatedAtMs && remotePayload.updatedAtMs < syncState.lastAppliedAt) {
       return false;
     }
-    const migrated = migrateGustavoPlan2009(normalized);
+    const migrated = migrateGustavoPlan2009(normalized) || migrateGustavoAccent(normalized);
     state.data = normalized;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
     state.lastSaved = new Date();
@@ -574,8 +609,8 @@
     const isLight = root.getAttribute("data-theme") === "light";
     if (state.selectedProfile === "juntos") {
       root.setAttribute("data-profile-theme", "juntos");
-      root.style.setProperty("--accent", isLight ? "#355C7D" : "#5F8FB8");
-      root.style.setProperty("--accent-contrast", "#ffffff");
+      root.style.setProperty("--accent", isLight ? "#111315" : "#e5e7eb");
+      root.style.setProperty("--accent-contrast", isLight ? "#ffffff" : "#090a0c");
     } else {
       const p = getProfile(state.selectedProfile);
       const isFlor = p?.theme === "flor" || p?.id === "flor";
@@ -584,8 +619,8 @@
         root.style.setProperty("--accent", p.accent || "#1b4332");
         root.style.setProperty("--accent-contrast", "#ffffff");
       } else {
-        root.style.setProperty("--accent", p?.accent || (isLight ? "#1e7f82" : "#2ba5a8"));
-        root.style.setProperty("--accent-contrast", isLight ? "#ffffff" : "#0d1d1e");
+        root.style.setProperty("--accent", isLight ? "#111315" : "#f1f3f5");
+        root.style.setProperty("--accent-contrast", isLight ? "#ffffff" : "#090a0c");
       }
     }
   };
@@ -706,7 +741,7 @@
       ...state.data.profiles.map((p) => ({
         id: p.id,
         label: p.name,
-        color: p.accent,
+        color: getProfileVisualAccent(p),
         isFlor: p.theme === "flor" || p.id === "flor",
       })),
       { id: "juntos", label: "Juntos", color: null, isFlor: false },
@@ -951,6 +986,125 @@
     return { count, todayDone, todayList };
   };
 
+  const getStreakStage = (count) => {
+    if (count >= 14) return { id: "legend", label: "Legendario", mood: "Imparables juntos. Su mascota brilla con energía máxima." };
+    if (count >= 7) return { id: "fire", label: "En llamas", mood: "Una semana o más sin soltar el ritmo. ¡Sigan así!" };
+    if (count >= 3) return { id: "happy", label: "Muy feliz", mood: "La racha ya tomó forma y está disfrutando el estudio." };
+    if (count >= 1) return { id: "awake", label: "Despertando", mood: "Buen comienzo. Suban una instantánea cada día para hacerla crecer." };
+    return { id: "sleep", label: "Dormida", mood: "Suban ambos una instantánea hoy para despertar a su mascota." };
+  };
+
+  const renderPetSvg = (species, count, size = 22) => {
+    const stage = getStreakStage(count);
+    const isSleeping = stage.id === "sleep";
+    const isHigh = stage.id === "fire" || stage.id === "legend";
+    const palettes = {
+      cat: { body: "#f3d5b5", ear: "#e7b98f", nose: "#e07a9a", blush: "#f59eb3" },
+      dog: { body: "#e8c39e", ear: "#b07d56", nose: "#2d2420", blush: "#f4978e" },
+      fox: { body: "#f28c52", ear: "#4a2c20", nose: "#1f1b18", blush: "#f9b49b" },
+      panda: { body: "#f4f4f6", ear: "#23262d", nose: "#23262d", blush: "#f4a4b8" },
+    };
+    const pal = palettes[species] || palettes.cat;
+
+    const ears =
+      species === "dog"
+        ? `<ellipse cx="14" cy="30" rx="6" ry="11" transform="rotate(14 14 30)" fill="${pal.ear}"/><ellipse cx="50" cy="30" rx="6" ry="11" transform="rotate(-14 50 30)" fill="${pal.ear}"/>`
+        : species === "panda"
+        ? `<circle cx="17" cy="18" r="7.5" fill="${pal.ear}"/><circle cx="47" cy="18" r="7.5" fill="${pal.ear}"/>`
+        : `<polygon points="14,26 17,10 28,20" fill="${pal.body}" stroke="${pal.ear}" stroke-width="2" stroke-linejoin="round"/><polygon points="50,26 47,10 36,20" fill="${pal.body}" stroke="${pal.ear}" stroke-width="2" stroke-linejoin="round"/>`;
+
+    const eyePatches =
+      species === "panda"
+        ? `<ellipse cx="24" cy="33" rx="5.5" ry="6.2" transform="rotate(-12 24 33)" fill="#23262d"/><ellipse cx="40" cy="33" rx="5.5" ry="6.2" transform="rotate(12 40 33)" fill="#23262d"/>`
+        : "";
+
+    const eyes = isSleeping
+      ? `<path d="M20 33 Q24 36 28 33" fill="none" stroke="${species === "panda" ? "#ffffff" : "#22262e"}" stroke-width="2.2" stroke-linecap="round"/><path d="M36 33 Q40 36 44 33" fill="none" stroke="${species === "panda" ? "#ffffff" : "#22262e"}" stroke-width="2.2" stroke-linecap="round"/>`
+      : `<circle cx="24" cy="33" r="3.1" fill="${species === "panda" ? "#ffffff" : "#1f2329"}"/><circle cx="40" cy="33" r="3.1" fill="${species === "panda" ? "#ffffff" : "#1f2329"}"/><circle cx="25" cy="32" r="1.1" fill="#ffffff"/><circle cx="41" cy="32" r="1.1" fill="#ffffff"/>`;
+
+    const accessory = isHigh
+      ? `<path d="M32 6 L34.2 11.2 L39.8 11.7 L35.5 15.3 L36.8 20.8 L32 17.8 L27.2 20.8 L28.5 15.3 L24.2 11.7 L29.8 11.2 Z" fill="#f59e0b" stroke="#fff7ed" stroke-width="1"/>`
+      : stage.id === "happy"
+      ? `<circle cx="49" cy="14" r="3" fill="#f59e0b" opacity="0.85"/>`
+      : "";
+
+    return `
+      <svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
+        ${ears}
+        <circle cx="32" cy="36" r="19" fill="${pal.body}" stroke="rgba(17,19,21,0.14)" stroke-width="1.5"/>
+        ${species === "fox" ? `<path d="M16 41 Q32 52 48 41 Q45 53 32 55 Q19 53 16 41 Z" fill="#fff6f0"/>` : ""}
+        ${eyePatches}
+        ${eyes}
+        <ellipse cx="19" cy="39" rx="3.2" ry="1.8" fill="${pal.blush}" opacity="0.7"/>
+        <ellipse cx="45" cy="39" rx="3.2" ry="1.8" fill="${pal.blush}" opacity="0.7"/>
+        <ellipse cx="32" cy="38.5" rx="2.6" ry="1.9" fill="${pal.nose}"/>
+        <path d="M29 42 Q32 45 35 42" fill="none" stroke="#2d2420" stroke-width="1.7" stroke-linecap="round"/>
+        ${accessory}
+      </svg>
+    `;
+  };
+
+  const renderStreakHeader = () => {
+    const btn = document.getElementById("streakHeaderBtn");
+    const petEl = document.getElementById("streakHeaderPet");
+    const countEl = document.getElementById("streakHeaderCount");
+    if (!btn || !petEl || !countEl || !state.data) return;
+    const streak = computeStreak();
+    const pet = normalizeStreakPet(state.data.streakPet);
+    petEl.innerHTML = renderPetSvg(pet.species, streak.count, 22);
+    countEl.textContent = String(streak.count);
+    btn.classList.toggle("is-done", streak.todayDone || streak.count > 0);
+    btn.title = `${pet.name} · Racha de ${streak.count} día${streak.count === 1 ? "" : "s"}`;
+  };
+
+  const openStreakPetModal = () => {
+    const modal = document.getElementById("streakPetModal");
+    const body = document.getElementById("streakPetModalBody");
+    if (!modal || !body) return;
+
+    const streak = computeStreak();
+    const pet = normalizeStreakPet(state.data.streakPet);
+    const stage = getStreakStage(streak.count);
+
+    const checksHtml = state.data.profiles
+      .map((p) => {
+        const ok = streak.todayList.includes(p.id);
+        return `<span class="streak-check-pill ${ok ? "is-ok" : ""}">${ok ? "✓" : "○"} ${esc(p.name)} hoy</span>`;
+      })
+      .join("");
+
+    const speciesHtml = Object.entries(PET_SPECIES)
+      .map(
+        ([key, info]) => `
+        <button type="button" class="pet-species-btn ${pet.species === key ? "is-selected" : ""}" data-select-pet-species="${esc(key)}">
+          ${renderPetSvg(key, Math.max(streak.count, 3), 42)}
+          <span>${esc(info.label)}</span>
+        </button>`
+      )
+      .join("");
+
+    body.innerHTML = `
+      <div class="streak-pet-stage">
+        <span class="streak-pet-stage-badge">${esc(pet.name)} · ${esc(stage.label)}</span>
+        <div class="streak-pet-avatar">${renderPetSvg(pet.species, streak.count, 96)}</div>
+        <div class="streak-pet-days mono">${streak.count} día${streak.count === 1 ? "" : "s"} de racha</div>
+        <p class="streak-pet-mood">${esc(stage.mood)}</p>
+        <div class="streak-daily-checks">${checksHtml}</div>
+      </div>
+      <div class="field">
+        <label for="streakPetNameInput">Nombre de la mascota</label>
+        <input type="text" id="streakPetNameInput" maxlength="24" value="${esc(pet.name)}" placeholder="Ej: Mishi" />
+      </div>
+      <div class="field">
+        <label>Elegir mascota</label>
+        <input type="hidden" id="streakPetSpeciesInput" value="${esc(pet.species)}" />
+        <div class="pet-species-grid">${speciesHtml}</div>
+      </div>
+    `;
+
+    modal.showModal();
+  };
+
   const renderStoriesBar = () => {
     const active = pruneExpiredStories(state.data.stories);
     if (Array.isArray(state.data.stories) && active.length !== state.data.stories.length) {
@@ -958,24 +1112,20 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
     }
 
-    const streak = computeStreak();
-    const streakChecks = state.data.profiles
-      .map((p) => `${streak.todayList.includes(p.id) ? "✓" : "⏳"} ${esc(p.name)}`)
-      .join(" · ");
-
     const itemsHtml = state.data.profiles
       .map((author) => {
         const group = active.filter((s) => s.authorId === author.id);
         if (!group.length) return "";
         const latest = group[group.length - 1];
+        const ringColor = getProfileVisualAccent(author);
         return `
           <button type="button" class="story-item" data-view-author-stories="${esc(author.id)}">
-            <span class="story-ring" style="background:linear-gradient(135deg, ${esc(author.accent)}, #e06d94);">
+            <span class="story-ring" style="background:linear-gradient(135deg, ${esc(ringColor)}, #e06d94);">
               <img src="${esc(latest.imageData)}" alt="${esc(author.name)}" class="story-thumb" />
               ${group.length > 1 ? `<span class="story-count-pill">${group.length}</span>` : ""}
             </span>
             <span class="story-label">${esc(author.name)}</span>
-            <span class="story-sub">Quedan ${esc(formatStoryRemaining(latest.createdAtMs))}</span>
+            <span class="story-sub">${esc(formatStoryRemaining(latest.createdAtMs))}</span>
           </button>
         `;
       })
@@ -985,16 +1135,23 @@
     return `
       <section class="stories-bar">
         <div class="stories-bar-head">
-          <h2 class="stories-bar-title">📸 Instantáneas (24 hs)</h2>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="streak-badge">🔥 Racha: ${streak.count} día${streak.count === 1 ? "" : "s"}</span>
-            <span class="streak-status">${streakChecks}</span>
-          </div>
+          <h2 class="stories-bar-title">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            Instantáneas
+          </h2>
+          <span class="stories-ttl-pill">24 hs</span>
         </div>
         <div class="stories-strip">
           <button type="button" class="story-item" data-action="new-story">
-            <span class="story-ring is-add">+</span>
-            <span class="story-label">Subir foto</span>
+            <span class="story-ring is-add">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"></path>
+              </svg>
+            </span>
+            <span class="story-label">Subir</span>
           </button>
           ${itemsHtml}
         </div>
@@ -1007,7 +1164,7 @@
     const filtered = targetProfileId ? all.filter((n) => n.toProfileId === targetProfileId) : all;
     const recent = [...filtered].reverse().slice(0, 3);
     const targetProf = targetProfileId ? getProfile(targetProfileId) : null;
-    const heading = targetProf ? `Notitas para ${targetProf.name}` : "Muro de notitas de apoyo";
+    const heading = targetProf ? `Notitas para ${targetProf.name}` : "Notitas de apoyo";
 
     const notesHtml = recent.length
       ? `<div class="love-notes-list">${recent
@@ -1016,22 +1173,33 @@
             const toP = getProfile(n.toProfileId);
             return `
               <div class="love-note-card">
-                <div>
+                <div class="love-note-body">
                   <div class="love-note-text">${esc(n.message)}</div>
-                  <div class="love-note-meta">De <strong>${esc(fromP ? fromP.name : "")}</strong> para <strong>${esc(toP ? toP.name : "")}</strong> · ${esc(formatShortDate(n.createdAt))}</div>
+                  <div class="love-note-meta">
+                    <span><strong>${esc(fromP ? fromP.name : "")}</strong> → <strong>${esc(toP ? toP.name : "")}</strong></span>
+                    <span>·</span>
+                    <span>${esc(formatShortDate(n.createdAt))}</span>
+                  </div>
                 </div>
-                <button type="button" class="icon-btn" data-delete-lovenote="${esc(n.id)}" title="Borrar notita" aria-label="Borrar notita">×</button>
+                <button type="button" class="love-note-del" data-delete-lovenote="${esc(n.id)}" title="Borrar notita" aria-label="Borrar notita">×</button>
               </div>
             `;
           })
           .join("")}</div>`
-      : `<div class="page-subtitle">Todavía no hay notitas. ¡Dejale un mensaje lindo de apoyo!</div>`;
+      : `<div class="love-empty-hint">Todavía no hay notitas. Dejale un mensaje lindo para acompañar su día.</div>`;
 
     return `
       <section class="love-banner">
         <div class="love-banner-head">
-          <h2 class="love-banner-title">💌 ${esc(heading)}</h2>
-          <button type="button" class="btn btn-primary btn-sm" data-action="new-lovenote">+ Dejar notita</button>
+          <h2 class="love-banner-title">
+            <span class="love-banner-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+            </span>
+            ${esc(heading)}
+          </h2>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="new-lovenote">+ Dejar notita</button>
         </div>
         ${notesHtml}
       </section>
@@ -1045,13 +1213,14 @@
       const cards = state.data.profiles
         .map((profile) => {
           const st = computeStats(profile);
+          const visualAccent = getProfileVisualAccent(profile);
           const hoursLine = st.totalCredits > 0 ? ` · ${st.unitLabel || "créd."}: <strong>${st.approvedCredits}/${st.totalCredits}</strong>` : "";
           return `
             <article class="card">
               <div class="card-head">
                 <div>
                   <h2 class="card-title" style="display:flex;align-items:center;gap:8px;">
-                    <span class="profile-dot" style="background:${esc(profile.accent)};width:10px;height:10px;"></span>
+                    <span class="profile-dot" style="background:${esc(visualAccent)};width:10px;height:10px;"></span>
                     ${esc(profile.name)}
                   </h2>
                   <div class="kpi-meta">${esc(profile.career)} · ${esc(profile.university)}</div>
@@ -1059,11 +1228,11 @@
                 <button type="button" class="btn btn-secondary btn-sm" data-profile="${esc(profile.id)}">Ver detalle</button>
               </div>
               <div class="hero-progress">
-                ${renderProgressRing(st.pctApproved, st.pctRegular, profile.accent)}
+                ${renderProgressRing(st.pctApproved, st.pctRegular, visualAccent)}
                 <div class="progress-bars">
                   <div class="bar-row">
                     <div class="bar-meta"><span>Aprobadas</span><strong class="mono">${st.approvedCount}/${st.total} (${st.pctApproved.toFixed(1)}%)</strong></div>
-                    <div class="bar-track"><div class="bar-fill" style="width:${st.pctApproved}%;background:${esc(profile.accent)}"></div></div>
+                    <div class="bar-track"><div class="bar-fill" style="width:${st.pctApproved}%;background:${esc(visualAccent)}"></div></div>
                   </div>
                   <div class="bar-row">
                     <div class="bar-meta"><span>Regular + Aprob.</span><strong class="mono">${st.approvedCount + st.regularCount}/${st.total} (${st.pctRegular.toFixed(1)}%)</strong></div>
@@ -1109,6 +1278,7 @@
 
     const profile = getProfile(state.selectedProfile);
     const st = computeStats(profile);
+    const visualAccent = getProfileVisualAccent(profile);
     const nextExam = st.upcomingExams[0];
     const nextExamSub = nextExam ? getSubject(profile, nextExam.subjectId) : null;
     const nextDays = nextExam ? daysUntil(nextExam.examDate) : null;
@@ -1120,7 +1290,7 @@
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">Avance de la carrera</div>
-          <div class="kpi-value" style="color:${esc(profile.accent)}">${st.pctApproved.toFixed(1)}%</div>
+          <div class="kpi-value" style="color:${esc(visualAccent)}">${st.pctApproved.toFixed(1)}%</div>
           <div class="kpi-meta">${st.approvedCount} de ${st.total} materias aprobadas</div>
         </div>
         <div class="kpi-card">
@@ -1147,11 +1317,11 @@
             ${hasHours ? `<span class="kpi-meta mono">${st.approvedCredits} / ${st.totalCredits} ${esc(st.unitLabel)}</span>` : ""}
           </div>
           <div class="hero-progress">
-            ${renderProgressRing(st.pctApproved, st.pctRegular, profile.accent)}
+            ${renderProgressRing(st.pctApproved, st.pctRegular, visualAccent)}
             <div class="progress-bars">
               <div class="bar-row">
                 <div class="bar-meta"><span>Materias aprobadas</span><strong class="mono">${st.approvedCount} / ${st.total}</strong></div>
-                <div class="bar-track"><div class="bar-fill" style="width:${st.pctApproved}%;background:${esc(profile.accent)}"></div></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${st.pctApproved}%;background:${esc(visualAccent)}"></div></div>
               </div>
               ${
                 hasHours
@@ -1186,7 +1356,7 @@
                             <span>${y.year}° Año</span>
                             <span class="mono">${y.approved}/${y.total} (${Math.round(pct)}%)</span>
                           </div>
-                          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${esc(profile.accent)}"></div></div>
+                          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${esc(visualAccent)}"></div></div>
                         </div>`;
                     })
                     .join("")
@@ -1612,6 +1782,7 @@
   const render = () => {
     applyAccent();
     renderProfileSwitcher();
+    renderStreakHeader();
     document.querySelectorAll(".nav-tab").forEach((btn) => {
       btn.classList.toggle("is-active", btn.getAttribute("data-view") === state.activeView);
     });
@@ -2120,7 +2291,39 @@
       if (closeBtn) {
         const target = document.getElementById(closeBtn.getAttribute("data-close-modal"));
         if (target) target.close();
+        return;
       }
+      const petSpeciesBtn = e.target.closest("[data-select-pet-species]");
+      if (petSpeciesBtn) {
+        const chosen = petSpeciesBtn.getAttribute("data-select-pet-species");
+        const input = document.getElementById("streakPetSpeciesInput");
+        const nameInput = document.getElementById("streakPetNameInput");
+        if (input) input.value = chosen;
+        document.querySelectorAll("[data-select-pet-species]").forEach((b) => {
+          b.classList.toggle("is-selected", b.getAttribute("data-select-pet-species") === chosen);
+        });
+        const currentPet = normalizeStreakPet(state.data.streakPet);
+        if (nameInput && Object.values(PET_SPECIES).some((s) => s.defaultName === nameInput.value.trim()) && chosen !== currentPet.species) {
+          nameInput.value = PET_SPECIES[chosen].defaultName;
+        }
+      }
+    });
+
+    document.getElementById("streakHeaderBtn").addEventListener("click", openStreakPetModal);
+
+    document.getElementById("streakUploadFromModalBtn").addEventListener("click", () => {
+      document.getElementById("streakPetModal").close();
+      openStoryUploadModal();
+    });
+
+    document.getElementById("streakPetForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const species = document.getElementById("streakPetSpeciesInput")?.value || "cat";
+      const rawName = document.getElementById("streakPetNameInput")?.value || "";
+      state.data.streakPet = normalizeStreakPet({ species, name: rawName });
+      saveData();
+      document.getElementById("streakPetModal").close();
+      renderStreakHeader();
     });
 
     document.addEventListener("change", (e) => {
@@ -2468,7 +2671,7 @@
     applyTheme(savedTheme === "light" ? "light" : "dark");
     applySyncFromUrl();
     await loadInitialData();
-    if (migrateGustavoPlan2009(state.data)) {
+    if (migrateGustavoPlan2009(state.data) || migrateGustavoAccent(state.data)) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
     }
     state.selectedProfile = state.data.profiles[0].id;

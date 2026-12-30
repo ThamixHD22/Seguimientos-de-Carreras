@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gustavo &amp; Flor · Nuestras Carreras</title>
   <meta name="description" content="Seguimiento de carreras en Corrientes: Licenciatura en Sistemas (UNNE) y Higiene y Seguridad en el Trabajo (ISFT Islas Malvinas - UOCRA)." />
-  <meta name="theme-color" content="#111418" />
+  <meta name="theme-color" content="#090a0c" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <header class="topbar">
@@ -35,6 +35,11 @@
           <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
           </svg>
+        </button>
+        <button type="button" class="streak-header-btn" id="streakHeaderBtn" aria-label="Ver racha y mascota" title="Racha y mascota">
+          <span class="streak-header-pet" id="streakHeaderPet" aria-hidden="true"></span>
+          <span class="streak-header-label">Racha</span>
+          <span class="streak-header-count mono" id="streakHeaderCount">0</span>
         </button>
       </div>
     </div>
@@ -508,8 +513,26 @@
     </div>
   </dialog>
 
+  <!-- Modal: Mascota de Racha -->
+  <dialog class="modal streak-pet-modal" id="streakPetModal" aria-labelledby="streakPetModalTitle">
+    <form class="modal-form" id="streakPetForm">
+      <div class="modal-head">
+        <h2 id="streakPetModalTitle">Racha y Mascota</h2>
+        <button type="button" class="icon-btn" data-close-modal="streakPetModal" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body" id="streakPetModalBody"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary btn-sm" id="streakUploadFromModalBtn">+ Subir instantánea</button>
+        <div class="modal-foot-right">
+          <button type="button" class="btn btn-secondary" data-close-modal="streakPetModal">Cerrar</button>
+          <button type="submit" class="btn btn-primary">Guardar mascota</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="./app.js?v=9"></script>
+  <script src="./app.js?v=10"></script>
 </body>
 </html>

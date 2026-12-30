@@ -123,24 +123,6 @@ const sendWhatsApp = async (profileId, text) => {
   }
 };
 
-const sendWhatsAppImage = async (profileId, imageDataUrl, caption) => {
-  if (!sock || !isReady) return false;
-  const phone = config.phones && config.phones[profileId];
-  const jid = await resolveJid(phone);
-  if (!jid) return false;
-  try {
-    const base64 = String(imageDataUrl || "").split(",")[1];
-    if (base64) {
-      await sock.sendMessage(jid, { image: Buffer.from(base64, "base64"), caption });
-      console.log(`Instantánea enviada a ${profileId} (${jid})`);
-      return true;
-    }
-  } catch (err) {
-    console.error(`Error enviando foto a ${profileId}, reintentando como texto:`, err?.data || err?.message || err);
-  }
-  return sendWhatsApp(profileId, caption);
-};
-
 const checkFirebaseAndNotify = async () => {
   if (!isReady) return;
   try {
@@ -211,20 +193,20 @@ const checkFirebaseAndNotify = async () => {
       }
     }
 
-    // 3. Instantáneas nuevas -> envía la foto y aviso a la otra persona
+    // 3. Instantáneas nuevas -> envía solo aviso de texto (sin la foto) a la otra persona
     for (const story of stories) {
       if (!story || !story.id || sent.sentStoryIds.includes(story.id)) continue;
       const author = data.profiles.find((p) => p.id === story.authorId);
       const authorName = author ? author.name : "Tu pareja";
-      const captionLines = [`📸 *Nueva instantánea de ${authorName}*`];
-      if (story.caption) captionLines.push(story.caption);
+      const captionLines = [`📸 *${authorName} subió una nueva instantánea*`];
+      if (story.caption) captionLines.push(`"${story.caption}"`);
       captionLines.push("Mirala en la app: https://thamixhd22.github.io/Seguimientos-de-Carreras/");
-      const caption = captionLines.join("\n");
+      const message = captionLines.join("\n");
 
       const recipients = data.profiles.filter((p) => p.id !== story.authorId);
       let anySent = false;
       for (const rec of recipients) {
-        const ok = await sendWhatsAppImage(rec.id, story.imageData, caption);
+        const ok = await sendWhatsApp(rec.id, message);
         if (ok) anySent = true;
       }
       if (anySent) {

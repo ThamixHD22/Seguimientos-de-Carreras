@@ -39,7 +39,7 @@
         theme: "gustavo",
         career: "Licenciatura en Sistemas de Información",
         university: "FaCENA · UNNE · Corrientes",
-        planYear: "2025",
+        planYear: "2009/2010",
         accent: "#2BA5A8",
         passGrade: 6,
         unitLabel: "hs",
@@ -55,27 +55,23 @@
           { id: "unne-8", name: "Cálculo Diferencial e Integral", year: 2, term: 1, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
           { id: "unne-9", name: "Programación Orientada a Objetos", year: 2, term: 2, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
           { id: "unne-10", name: "Sistemas Operativos", year: 2, term: 2, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-11", name: "Bases de Datos I", year: 2, term: 2, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-12", name: "Programación Web", year: 3, term: 1, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-13", name: "Comunicaciones de Datos", year: 3, term: 1, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
+          { id: "unne-11", name: "Administración y Gestión de Organizaciones", year: 2, term: 2, credits: 96, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
+          { id: "unne-12", name: "Taller de Programación I", year: 3, term: 1, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
+          { id: "unne-13", name: "Comunicación de Datos", year: 3, term: 1, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
           { id: "unne-14", name: "Ingeniería de Software I", year: 3, term: 1, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-15", name: "Probabilidad y Estadística", year: 3, term: 2, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-16", name: "Programación Avanzada", year: 3, term: 2, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-17", name: "Ingeniería de Software II", year: 3, term: 2, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "Cierra título intermedio (Analista Programador Univ.)" },
-          { id: "unne-18", name: "Inteligencia Artificial", year: 4, term: 1, credits: 96, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-19", name: "Teoría de la Computación", year: 4, term: 1, credits: 96, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-20", name: "Redes de Datos", year: 4, term: 1, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-21", name: "Ingeniería de Software III", year: 4, term: 1, credits: 96, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-22", name: "Bases de Datos II", year: 4, term: 2, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
+          { id: "unne-15", name: "Taller de Programación II", year: 3, term: 2, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
+          { id: "unne-16", name: "Probabilidad y Estadística", year: 3, term: 2, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
+          { id: "unne-17", name: "Base de Datos I", year: 3, term: 2, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "Cierra título intermedio (Analista Programador Univ.)" },
+          { id: "unne-18", name: "Ingeniería de Software II", year: 4, term: 1, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
+          { id: "unne-19", name: "Economía Aplicada", year: 4, term: 1, credits: 96, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
+          { id: "unne-20", name: "Teoría de la Computación", year: 4, term: 1, credits: 96, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
+          { id: "unne-21", name: "Redes de Datos", year: 4, term: 2, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
+          { id: "unne-22", name: "Base de Datos II", year: 4, term: 2, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
           { id: "unne-23", name: "Métodos Computacionales", year: 4, term: 2, credits: 96, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-24", name: "Análisis de Organizaciones y Procesos", year: 4, term: 2, credits: 96, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-25", name: "Auditoría y Seguridad Informática", year: 5, term: 1, credits: 96, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-26", name: "Emprendedorismo y Modelos de Negocios", year: 5, term: 1, credits: 96, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-27", name: "Optativa I", year: 5, term: 1, credits: 48, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "Bimestral" },
-          { id: "unne-28", name: "Introducción a la Ciencia de Datos", year: 5, term: 2, credits: 96, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-29", name: "Aspectos Profesionales y Sociales de la Informática", year: 5, term: 2, credits: 96, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-30", name: "Optativa II", year: 5, term: 2, credits: 48, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
-          { id: "unne-31", name: "Proyecto Integrador de Carrera", year: 5, term: 0, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "Anual" },
+          { id: "unne-24", name: "Auditoría y Seguridad Informática", year: 5, term: 1, credits: 96, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
+          { id: "unne-25", name: "Optativa I", year: 5, term: 1, credits: 64, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
+          { id: "unne-26", name: "Optativa II", year: 5, term: 2, credits: 64, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "" },
+          { id: "unne-27", name: "Proyecto Final de Carrera", year: 5, term: 0, credits: 128, status: "pendiente", grade: null, attempts: [], correlativas: [], note: "Anual" },
         ],
       },
       {
@@ -316,6 +312,49 @@
     };
   };
 
+  const migrateGustavoPlan2009 = (data) => {
+    if (!data || !Array.isArray(data.profiles)) return false;
+    const g = data.profiles.find((p) => p.id === "gustavo");
+    if (!g || g.planYear !== "2025") return false;
+    const prevByName = new Map();
+    (g.subjects || []).forEach((s) => {
+      const key = String(s.name || "").trim().toLowerCase();
+      if (key) prevByName.set(key, s);
+    });
+    const aliases = {
+      "bases de datos i": "base de datos i",
+      "bases de datos ii": "base de datos ii",
+      "comunicaciones de datos": "comunicación de datos",
+      "programación web": "taller de programación i",
+      "programación avanzada": "taller de programación ii",
+      "proyecto integrador de carrera": "proyecto final de carrera",
+    };
+    g.subjects = structuredClone(DEFAULT_DATA.profiles[0].subjects).map((sub) => {
+      const key = sub.name.toLowerCase();
+      let old = prevByName.get(key);
+      if (!old) {
+        for (const [oldName, newName] of Object.entries(aliases)) {
+          if (newName === key && prevByName.has(oldName)) {
+            old = prevByName.get(oldName);
+            break;
+          }
+        }
+      }
+      if (old && (old.status !== "pendiente" || old.grade !== null || (old.attempts && old.attempts.length) || old.note)) {
+        return {
+          ...sub,
+          status: old.status || "pendiente",
+          grade: old.grade ?? null,
+          attempts: Array.isArray(old.attempts) ? old.attempts : [],
+          note: old.note || sub.note || "",
+        };
+      }
+      return sub;
+    });
+    g.planYear = "2009/2010";
+    return true;
+  };
+
   const applyRemotePayload = (remotePayload, notify = false) => {
     const normalized = normalizeStateData(remotePayload && remotePayload.data);
     if (!normalized) {
@@ -327,6 +366,7 @@
     if (syncState.lastAppliedAt && remotePayload.updatedAtMs && remotePayload.updatedAtMs < syncState.lastAppliedAt) {
       return false;
     }
+    const migrated = migrateGustavoPlan2009(normalized);
     state.data = normalized;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
     state.lastSaved = new Date();
@@ -335,6 +375,7 @@
       state.selectedProfile = state.data.profiles[0].id;
     }
     render();
+    if (migrated) schedulePush();
     if (notify && remotePayload.clientId !== CLIENT_ID) {
       toast("Actualizado desde otro dispositivo");
     }
@@ -1608,6 +1649,9 @@
     applyTheme(savedTheme === "light" ? "light" : "dark");
     applySyncFromUrl();
     await loadInitialData();
+    if (migrateGustavoPlan2009(state.data)) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+    }
     state.selectedProfile = state.data.profiles[0].id;
     bindGlobalEvents();
     render();

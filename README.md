@@ -2,7 +2,7 @@
 
 Página estática en **modo oscuro** (con **tema rosa suave** al abrir el perfil de Flor) hosteada en **GitHub Pages** para llevar el seguimiento de dos carreras en **Corrientes, Argentina**:
 
-- **Gustavo:** Licenciatura en Sistemas de Información — *FaCENA · UNNE* (Plan 2025, 31 materias, 3.488 hs + título intermedio *Analista Programador Universitario*).
+- **Gustavo:** Licenciatura en Sistemas de Información — *FaCENA · UNNE* (Plan 2009/2010, 27 materias + título intermedio *Analista Programador Universitario*).
 - **Flor:** Tecnicatura Superior en Higiene y Seguridad en el Trabajo — *ISFT "Islas Malvinas" · UOCRA* (30 materias, orientación en la Industria de la Construcción).
 
 **Sitio publicado:** https://thamixhd22.github.io/Seguimientos-de-Carreras/

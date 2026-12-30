@@ -1,7 +1,9 @@
 const fs = require("fs");
 const path = require("path");
+const { exec } = require("child_process");
 const pino = require("pino");
 const qrcode = require("qrcode-terminal");
+const QRCode = require("qrcode");
 const {
   default: makeWASocket,
   useMultiFileAuthState,
@@ -12,6 +14,9 @@ const {
 const CONFIG_PATH = path.join(__dirname, "config.json");
 const STATE_PATH = path.join(__dirname, "sent_state.json");
 const AUTH_DIR = path.join(__dirname, "auth_info");
+const QR_PNG_PATH = path.join(__dirname, "qr.png");
+const QR_HTML_PATH = path.join(__dirname, "qr.html");
+let qrWindowOpened = false;
 
 if (!fs.existsSync(CONFIG_PATH)) {
   console.error("Falta config.json. Copiá config.example.json a config.json y poné los números de teléfono.");
@@ -193,14 +198,31 @@ const startBot = async () => {
 
   sock.ev.on("creds.update", saveCreds);
 
-  sock.ev.on("connection.update", (update) => {
+  sock.ev.on("connection.update", async (update) => {
     const { connection, lastDisconnect, qr } = update;
     if (qr) {
       console.log("\nEscaneá este QR con el WhatsApp del celular extra (Dispositivos vinculados):");
       qrcode.generate(qr, { small: true });
+      try {
+        await QRCode.toFile(QR_PNG_PATH, qr, { width: 320, margin: 2 });
+        fs.writeFileSync(
+          QR_HTML_PATH,
+          `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="refresh" content="3"><title>Vincular WhatsApp Bot</title><style>body{font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#111418;color:#eef1f5}img{background:#fff;padding:14px;border-radius:12px;margin:16px 0}</style></head><body><h2>Escaneá este QR con el celular extra</h2><p>WhatsApp → Dispositivos vinculados → Vincular un dispositivo</p><img src="./qr.png?t=${Date.now()}" alt="QR WhatsApp" /><small>Se actualiza solo cada 3 segundos</small></body></html>`,
+          "utf8"
+        );
+        if (!qrWindowOpened && process.platform === "win32") {
+          qrWindowOpened = true;
+          exec(`start "" "${QR_HTML_PATH}"`);
+        }
+      } catch {
+        // Ignore QR image write errors
+      }
     }
     if (connection === "open") {
       isReady = true;
+      qrWindowOpened = false;
+      try { if (fs.existsSync(QR_PNG_PATH)) fs.unlinkSync(QR_PNG_PATH); } catch {}
+      try { if (fs.existsSync(QR_HTML_PATH)) fs.unlinkSync(QR_HTML_PATH); } catch {}
       console.log("WhatsApp conectado correctamente.");
       checkFirebaseAndNotify();
       clearInterval(pollTimer);

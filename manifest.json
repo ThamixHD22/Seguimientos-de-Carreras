@@ -1,11 +1,11 @@
 {
-  "name": "Nuestras Carreras",
+  "name": "Gustavo & Flor · Carreras",
   "short_name": "Carreras",
-  "description": "Seguimiento de planes de estudio, correlativas, porcentaje de carrera y mesas de examen.",
+  "description": "Seguimiento de Licenciatura en Sistemas (UNNE) e Higiene y Seguridad (ISFT Islas Malvinas - UOCRA) en Corrientes.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#F8F7F4",
-  "theme_color": "#1E6F73",
+  "background_color": "#111418",
+  "theme_color": "#181C22",
   "icons": [
     {
       "src": "./icon.svg",

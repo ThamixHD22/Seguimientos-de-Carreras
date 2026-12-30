@@ -1,13 +1,19 @@
-# Nuestras Carreras
+# Gustavo & Flor · Seguimiento de Carreras
 
-Página estática (HTML + CSS + JS puro, **sin build ni dependencias**) pensada para hostear gratis en **GitHub Pages** y llevar el seguimiento universitario de dos personas:
+Página estática en **modo oscuro** (con **tema rosa suave** al abrir el perfil de Flor) hosteada en **GitHub Pages** para llevar el seguimiento de dos carreras en **Corrientes, Argentina**:
 
-- **Perfiles independientes y vista compartida:** cambiá rápido entre ambos perfiles o compará su progreso lado a lado.
-- **Plan de estudios interactivo:** materias por año y cuatrimestre, estados (`Pendiente`, `Cursando`, `Regular`, `Promocionada`, `Aprobada`), créditos, notas y registro de intentos/aplazos.
-- **Correlativas automáticas:** avisa si una materia está habilitada para cursar/rendir o qué materias previas faltan aprobar.
-- **Porcentaje y estadísticas:** avance por materias y por créditos, promedio con y sin aplazos, y barras de progreso por año.
-- **Mesas de examen:** llamados, fecha y hora, cierre de inscripción con alertas, aula/modalidad, cuenta regresiva y opción de actualizar la materia automáticamente al cargar una nota aprobada.
-- **Guardado automático + backup:** todo se guarda en `localStorage` y podés **Exportar / Importar JSON** desde la pestaña *Ajustes*.
+- **Gustavo:** Licenciatura en Sistemas de Información — *FaCENA · UNNE* (Plan 2025, 31 materias, 3.488 hs + título intermedio *Analista Programador Universitario*).
+- **Flor:** Tecnicatura Superior en Higiene y Seguridad en el Trabajo — *ISFT "Islas Malvinas" · UOCRA* (30 materias, orientación en la Industria de la Construcción).
+
+**Sitio publicado:** https://thamixhd22.github.io/Seguimientos-de-Carreras/
+
+### Funciones
+- **Perfiles independientes y vista compartida:** cambiá rápido entre **Gustavo**, **Flor** (con paleta rosada) o **Juntos**.
+- **Plan de estudios interactivo:** materias por año y cuatrimestre, estados (`Pendiente`, `Cursando`, `Regular`, `Promocionada`, `Aprobada`), carga horaria, notas y registro de intentos/aplazos.
+- **Correlativas automáticas:** podés vincular las correlativas desde *Editar* en cada materia para ver qué se te habilita.
+- **Porcentaje y estadísticas:** avance por materias y por horas (UNNE), promedio con y sin aplazos, y barras de progreso por año.
+- **Mesas de examen:** llamados, fecha y hora, cierre de inscripción con alertas, aula/modalidad, cuenta regresiva y actualización automática de la materia al cargar nota.
+- **Guardado automático + backup:** todo se guarda en `localStorage` y podés **Exportar / Importar JSON** desde *Respaldo y ajustes*.
 
 ---
 

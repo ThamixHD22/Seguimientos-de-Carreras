@@ -1,15 +1,15 @@
 :root {
-  --bg: #f8f7f4;
+  --bg: #f6f7f8;
   --surface: #ffffff;
-  --surface-subtle: #f2f0eb;
-  --border: #e5e1d8;
-  --border-strong: #d4cfc3;
-  --text: #1f2328;
-  --text-muted: #5f666f;
-  --text-soft: #818891;
+  --surface-subtle: #eef0f2;
+  --border: #dfe3e8;
+  --border-strong: #c9cfd7;
+  --text: #181c22;
+  --text-muted: #565f6b;
+  --text-soft: #7b8490;
 
-  --accent: #1e6f73;
-  --accent-soft: #e7f2f2;
+  --accent: #1e7f82;
+  --accent-soft: #e3f3f3;
   --accent-contrast: #ffffff;
 
   --ok: #25704f;
@@ -20,10 +20,11 @@
   --info-soft: #eaf1fb;
   --danger: #b44137;
   --danger-soft: #fbeceb;
-  --neutral-soft: #f0eee9;
+  --neutral-soft: #eef0f2;
 
-  --shadow-sm: 0 1px 2px rgba(24, 24, 22, 0.04);
-  --shadow-md: 0 10px 30px rgba(24, 24, 22, 0.08);
+  --ambient: none;
+  --shadow-sm: 0 1px 2px rgba(18, 22, 28, 0.05);
+  --shadow-md: 0 12px 32px rgba(18, 22, 28, 0.1);
   --radius: 12px;
   --radius-sm: 8px;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -31,16 +32,19 @@
 }
 
 html[data-theme="dark"] {
-  --bg: #131518;
-  --surface: #1b1e23;
-  --surface-subtle: #23272e;
-  --border: #2c313a;
-  --border-strong: #3c434f;
-  --text: #eef0f3;
-  --text-muted: #a2aab5;
-  --text-soft: #78818d;
+  --bg: #111418;
+  --surface: #181c22;
+  --surface-subtle: #20252d;
+  --border: #282f39;
+  --border-strong: #394250;
+  --text: #eef1f5;
+  --text-muted: #9fa8b5;
+  --text-soft: #737d8b;
 
-  --accent-soft: color-mix(in srgb, var(--accent) 22%, #1b1e23);
+  --accent: #2ba5a8;
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, #181c22);
+  --accent-contrast: #0d1d1e;
+
   --ok: #5bc293;
   --ok-soft: rgba(91, 194, 147, 0.14);
   --warn: #e2ad54;
@@ -49,10 +53,63 @@ html[data-theme="dark"] {
   --info-soft: rgba(120, 167, 240, 0.14);
   --danger: #ea7b71;
   --danger-soft: rgba(234, 123, 113, 0.15);
-  --neutral-soft: #252931;
+  --neutral-soft: #222730;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --ambient: radial-gradient(900px 320px at 50% -140px, rgba(43, 165, 168, 0.10), transparent 70%);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 18px 44px rgba(0, 0, 0, 0.48);
+}
+
+/* Flor: tema rosa suave y femenino en modo oscuro */
+html[data-theme="dark"][data-profile-theme="flor"] {
+  --bg: #181016;
+  --surface: #231720;
+  --surface-subtle: #2e1e29;
+  --border: #432b3c;
+  --border-strong: #5c3a52;
+  --text: #fdf2f7;
+  --text-muted: #d6b1c5;
+  --text-soft: #a68095;
+
+  --accent: #f07aaa;
+  --accent-soft: rgba(240, 122, 170, 0.17);
+  --accent-contrast: #240f1a;
+
+  --ok: #6fd1a6;
+  --ok-soft: rgba(111, 209, 166, 0.14);
+  --warn: #f0b878;
+  --warn-soft: rgba(240, 184, 120, 0.15);
+  --info: #e89bc6;
+  --info-soft: rgba(232, 155, 198, 0.16);
+  --neutral-soft: #31202c;
+
+  --ambient: radial-gradient(980px 360px at 50% -150px, rgba(240, 122, 170, 0.18), transparent 70%);
+}
+
+/* Flor: versión clara rosada */
+html[data-theme="light"][data-profile-theme="flor"] {
+  --bg: #fdf5f8;
+  --surface: #ffffff;
+  --surface-subtle: #f8e8ef;
+  --border: #efd3e0;
+  --border-strong: #e2b9cc;
+  --text: #311926;
+  --text-muted: #7b4e65;
+  --text-soft: #a1748b;
+
+  --accent: #d44d85;
+  --accent-soft: #fbe6ef;
+  --accent-contrast: #ffffff;
+
+  --neutral-soft: #f6e6ee;
+  --ambient: radial-gradient(980px 320px at 50% -140px, rgba(212, 77, 133, 0.10), transparent 70%);
+}
+
+/* Vista Juntos: equilibrio sutil entre los dos colores */
+html[data-theme="dark"][data-profile-theme="juntos"] {
+  --ambient: radial-gradient(520px 260px at 25% -120px, rgba(43, 165, 168, 0.11), transparent 70%),
+             radial-gradient(520px 260px at 75% -120px, rgba(240, 122, 170, 0.12), transparent 70%);
+  --accent-contrast: #ffffff;
 }
 
 *,
@@ -69,13 +126,15 @@ html {
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: var(--ambient);
+  background-repeat: no-repeat;
   color: var(--text);
   line-height: 1.5;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 .mono {

@@ -1,0 +1,1249 @@
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "nuestras_carreras_v1";
+  const THEME_KEY = "nuestras_carreras_theme";
+
+  const STATUS_LABELS = {
+    pendiente: "Pendiente",
+    cursando: "Cursando",
+    regular: "Regular",
+    promocionada: "Promocionada",
+    aprobada: "Aprobada",
+  };
+
+  const EXAM_STATUS_LABELS = {
+    pendiente: "Por definir",
+    anotado: "Anotado/a",
+    rendida: "Rendida",
+    ausente: "Ausente / Baja",
+  };
+
+  const MONTHS_ES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+  const DEFAULT_DATA = {
+    version: 1,
+    updatedAt: "2026-12-29",
+    profiles: [
+      {
+        id: "perfil-1",
+        name: "Matías",
+        shortLabel: "Vos",
+        career: "Licenciatura en Sistemas",
+        university: "Universidad Nacional (Ejemplo)",
+        planYear: "2023",
+        accent: "#1E6F73",
+        passGrade: 4,
+        subjects: [
+          { id: "s-1", name: "Análisis Matemático I", year: 1, term: 1, credits: 6, status: "aprobada", grade: 8, attempts: [8], correlativas: [], note: "Promocionada con 8." },
+          { id: "s-2", name: "Álgebra y Geometría Analítica", year: 1, term: 1, credits: 6, status: "aprobada", grade: 7, attempts: [7], correlativas: [], note: "" },
+          { id: "s-3", name: "Algoritmos y Estructuras de Datos I", year: 1, term: 1, credits: 6, status: "aprobada", grade: 9, attempts: [9], correlativas: [], note: "" },
+          { id: "s-4", name: "Arquitectura de Computadoras", year: 1, term: 2, credits: 5, status: "aprobada", grade: 6, attempts: [2, 6], correlativas: [], note: "Aprobada en 2° llamado." },
+          { id: "s-5", name: "Análisis Matemático II", year: 1, term: 2, credits: 6, status: "promocionada", grade: 8, attempts: [8], correlativas: ["s-1"], note: "" },
+          { id: "s-6", name: "Algoritmos y Estructuras de Datos II", year: 1, term: 2, credits: 6, status: "aprobada", grade: 9, attempts: [9], correlativas: ["s-3"], note: "" },
+          { id: "s-7", name: "Probabilidad y Estadística", year: 2, term: 1, credits: 5, status: "regular", grade: null, attempts: [], correlativas: ["s-1", "s-2"], note: "Preparando final para febrero." },
+          { id: "s-8", name: "Paradigmas de Programación", year: 2, term: 1, credits: 6, status: "aprobada", grade: 8, attempts: [8], correlativas: ["s-6"], note: "" },
+          { id: "s-9", name: "Sistemas Operativos", year: 2, term: 2, credits: 6, status: "regular", grade: null, attempts: [], correlativas: ["s-4", "s-6"], note: "TP final aprobado." },
+          { id: "s-10", name: "Bases de Datos I", year: 2, term: 2, credits: 6, status: "cursando", grade: null, attempts: [], correlativas: ["s-6"], note: "Falta entregar proyecto SQL." },
+          { id: "s-11", name: "Ingeniería de Software I", year: 3, term: 1, credits: 6, status: "pendiente", grade: null, attempts: [], correlativas: ["s-8"], note: "" },
+          { id: "s-12", name: "Redes de Computadoras", year: 3, term: 1, credits: 6, status: "pendiente", grade: null, attempts: [], correlativas: ["s-9"], note: "" },
+          { id: "s-13", name: "Desarrollo Web", year: 3, term: 2, credits: 5, status: "pendiente", grade: null, attempts: [], correlativas: ["s-8", "s-10"], note: "" },
+          { id: "s-14", name: "Gestión de Proyectos", year: 4, term: 1, credits: 5, status: "pendiente", grade: null, attempts: [], correlativas: ["s-11"], note: "" },
+        ],
+      },
+      {
+        id: "perfil-2",
+        name: "Sofía",
+        shortLabel: "Ella",
+        career: "Licenciatura en Psicología",
+        university: "Universidad Nacional (Ejemplo)",
+        planYear: "2022",
+        accent: "#B85A4D",
+        passGrade: 4,
+        subjects: [
+          { id: "p-1", name: "Introducción a la Psicología", year: 1, term: 1, credits: 6, status: "aprobada", grade: 9, attempts: [9], correlativas: [], note: "" },
+          { id: "p-2", name: "Biología Humana", year: 1, term: 1, credits: 5, status: "aprobada", grade: 8, attempts: [8], correlativas: [], note: "" },
+          { id: "p-3", name: "Historia de la Psicología", year: 1, term: 1, credits: 5, status: "aprobada", grade: 7, attempts: [7], correlativas: [], note: "" },
+          { id: "p-4", name: "Neurofisiología", year: 1, term: 2, credits: 6, status: "aprobada", grade: 8, attempts: [8], correlativas: ["p-2"], note: "" },
+          { id: "p-5", name: "Psicología Evolutiva I", year: 1, term: 2, credits: 6, status: "promocionada", grade: 9, attempts: [9], correlativas: ["p-1"], note: "" },
+          { id: "p-6", name: "Psicoanálisis: Freud", year: 1, term: 2, credits: 6, status: "aprobada", grade: 8, attempts: [8], correlativas: ["p-1"], note: "" },
+          { id: "p-7", name: "Estadística Aplicada", year: 2, term: 1, credits: 5, status: "aprobada", grade: 6, attempts: [3, 6], correlativas: ["p-1"], note: "" },
+          { id: "p-8", name: "Psicología Social", year: 2, term: 1, credits: 6, status: "promocionada", grade: 10, attempts: [10], correlativas: ["p-1", "p-3"], note: "Excelente cursada." },
+          { id: "p-9", name: "Psicopatología I", year: 2, term: 2, credits: 6, status: "regular", grade: null, attempts: [], correlativas: ["p-4", "p-6"], note: "Repasar casos clínicos." },
+          { id: "p-10", name: "Psicología Evolutiva II", year: 2, term: 2, credits: 6, status: "regular", grade: null, attempts: [], correlativas: ["p-5"], note: "" },
+          { id: "p-11", name: "Técnicas Psicométricas", year: 3, term: 1, credits: 5, status: "cursando", grade: null, attempts: [], correlativas: ["p-7"], note: "" },
+          { id: "p-12", name: "Psicología Clínica", year: 3, term: 1, credits: 6, status: "pendiente", grade: null, attempts: [], correlativas: ["p-9"], note: "" },
+          { id: "p-13", name: "Ética y Deontología", year: 3, term: 2, credits: 4, status: "pendiente", grade: null, attempts: [], correlativas: ["p-8"], note: "" },
+          { id: "p-14", name: "Práctica Profesional Supervisada", year: 4, term: 1, credits: 8, status: "pendiente", grade: null, attempts: [], correlativas: ["p-12"], note: "" },
+        ],
+      },
+    ],
+    exams: [
+      { id: "e-1", profileId: "perfil-1", subjectId: "s-7", examDate: "2027-02-18", time: "09:00", registrationClose: "2027-02-12", call: "1° llamado Febrero", location: "Aula 204 · Presencial", status: "anotado", grade: null, notes: "Llevar libreta universitaria y calculadora científica." },
+      { id: "e-2", profileId: "perfil-1", subjectId: "s-9", examDate: "2027-03-04", time: "14:00", registrationClose: "2027-02-26", call: "2° llamado Marzo", location: "Laboratorio 3 · Presencial", status: "pendiente", grade: null, notes: "Repasar planificación de procesos y memoria virtual." },
+      { id: "e-3", profileId: "perfil-2", subjectId: "p-9", examDate: "2027-02-15", time: "10:00", registrationClose: "2027-02-10", call: "1° llamado Febrero", location: "Anfiteatro B · Oral", status: "anotado", grade: null, notes: "Preparar tema especial para abrir la mesa." },
+      { id: "e-4", profileId: "perfil-2", subjectId: "p-10", examDate: "2027-02-25", time: "16:30", registrationClose: "2027-02-19", call: "1° llamado Febrero", location: "Aula 112 · Escrito", status: "pendiente", grade: null, notes: "" },
+      { id: "e-5", profileId: "perfil-1", subjectId: "s-8", examDate: "2026-12-10", time: "09:00", registrationClose: "2026-12-04", call: "1° llamado Diciembre", location: "Aula 105 · Presencial", status: "rendida", grade: 8, notes: "Muy buena mesa, oral rápido." },
+    ],
+  };
+
+  let state = {
+    data: null,
+    selectedProfile: "perfil-1", // profileId or "juntos"
+    activeView: "resumen", // resumen | plan | mesas | ajustes
+    planSearch: "",
+    planFilter: "todas",
+    examFilter: "proximas", // proximas | pasadas | todas
+    lastSaved: null,
+  };
+
+  // --- Utilities ---
+  const esc = (str) =>
+    String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  const uid = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+  const isApproved = (status) => status === "aprobada" || status === "promocionada";
+  const isRegularOrBetter = (status) => isApproved(status) || status === "regular";
+
+  const parseDateLocal = (iso) => {
+    if (!iso) return null;
+    const [y, m, d] = iso.split("-").map(Number);
+    if (!y || !m || !d) return null;
+    return new Date(y, m - 1, d);
+  };
+
+  const todayLocal = () => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  };
+
+  const daysUntil = (iso) => {
+    const target = parseDateLocal(iso);
+    if (!target) return null;
+    const diff = target.getTime() - todayLocal().getTime();
+    return Math.round(diff / (1000 * 60 * 60 * 24));
+  };
+
+  const formatCountdown = (days) => {
+    if (days === null) return "";
+    if (days === 0) return "Hoy";
+    if (days === 1) return "Mañana";
+    if (days > 1) return `En ${days} días`;
+    if (days === -1) return "Ayer";
+    return `Hace ${Math.abs(days)} días`;
+  };
+
+  const formatShortDate = (iso) => {
+    const d = parseDateLocal(iso);
+    if (!d) return "—";
+    return `${d.getDate()} ${MONTHS_ES[d.getMonth()]} ${d.getFullYear()}`;
+  };
+
+  const getProfile = (id) => state.data.profiles.find((p) => p.id === id);
+
+  const getSubject = (profile, subjectId) =>
+    profile ? profile.subjects.find((s) => s.id === subjectId) : null;
+
+  const toast = (msg) => {
+    const wrap = document.getElementById("toastContainer");
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transition = "opacity 0.2s ease";
+      setTimeout(() => el.remove(), 220);
+    }, 2400);
+  };
+
+  const saveData = (silent = false) => {
+    state.data.updatedAt = new Date().toISOString().slice(0, 10);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+    state.lastSaved = new Date();
+    updateSavedLabel();
+    if (!silent) toast("Cambios guardados");
+  };
+
+  const updateSavedLabel = () => {
+    const el = document.getElementById("lastSavedLabel");
+    if (!el) return;
+    if (!state.lastSaved) {
+      el.textContent = `Actualizado ${state.data.updatedAt || "hoy"}`;
+      return;
+    }
+    const hh = String(state.lastSaved.getHours()).padStart(2, "0");
+    const mm = String(state.lastSaved.getMinutes()).padStart(2, "0");
+    el.textContent = `Guardado ${hh}:${mm}`;
+  };
+
+  const applyTheme = (theme) => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem(THEME_KEY, theme);
+  };
+
+  const applyAccent = () => {
+    const root = document.documentElement;
+    if (state.selectedProfile === "juntos") {
+      root.style.setProperty("--accent", "#355C7D");
+    } else {
+      const p = getProfile(state.selectedProfile);
+      root.style.setProperty("--accent", p?.accent || "#1E6F73");
+    }
+  };
+
+  // --- Academic Metrics ---
+  const computeStats = (profile) => {
+    const subjects = profile.subjects || [];
+    const total = subjects.length;
+    const approved = subjects.filter((s) => isApproved(s.status));
+    const regular = subjects.filter((s) => s.status === "regular");
+    const cursando = subjects.filter((s) => s.status === "cursando");
+    const pending = subjects.filter((s) => s.status === "pendiente");
+
+    const pctApproved = total ? (approved.length / total) * 100 : 0;
+    const pctRegular = total ? ((approved.length + regular.length) / total) * 100 : 0;
+
+    const totalCredits = subjects.reduce((sum, s) => sum + (Number(s.credits) || 0), 0);
+    const approvedCredits = approved.reduce((sum, s) => sum + (Number(s.credits) || 0), 0);
+    const pctCredits = totalCredits ? (approvedCredits / totalCredits) * 100 : 0;
+
+    const passGrades = approved
+      .map((s) => Number(s.grade))
+      .filter((n) => !Number.isNaN(n) && n > 0);
+    const avgNoFail = passGrades.length
+      ? passGrades.reduce((a, b) => a + b, 0) / passGrades.length
+      : null;
+
+    const allAttempts = [];
+    for (const s of subjects) {
+      if (Array.isArray(s.attempts) && s.attempts.length > 0) {
+        for (const g of s.attempts) {
+          const num = Number(g);
+          if (!Number.isNaN(num) && num > 0) allAttempts.push(num);
+        }
+      } else if (isApproved(s.status) && s.grade !== null && s.grade !== "") {
+        const num = Number(s.grade);
+        if (!Number.isNaN(num) && num > 0) allAttempts.push(num);
+      }
+    }
+    const avgWithFail = allAttempts.length
+      ? allAttempts.reduce((a, b) => a + b, 0) / allAttempts.length
+      : null;
+    const failsCount = allAttempts.filter((g) => g < (Number(profile.passGrade) || 4)).length;
+
+    // Progress by year
+    const yearsMap = new Map();
+    for (const s of subjects) {
+      const y = Number(s.year) || 1;
+      if (!yearsMap.has(y)) yearsMap.set(y, { year: y, total: 0, approved: 0, regular: 0 });
+      const bucket = yearsMap.get(y);
+      bucket.total += 1;
+      if (isApproved(s.status)) bucket.approved += 1;
+      else if (s.status === "regular") bucket.regular += 1;
+    }
+    const byYear = Array.from(yearsMap.values()).sort((a, b) => a.year - b.year);
+
+    // Upcoming exams
+    const upcomingExams = state.data.exams
+      .filter((e) => e.profileId === profile.id && e.status !== "rendida" && e.status !== "ausente")
+      .filter((e) => {
+        const d = daysUntil(e.examDate);
+        return d === null || d >= -1;
+      })
+      .sort((a, b) => (a.examDate || "").localeCompare(b.examDate || ""));
+
+    return {
+      total,
+      approvedCount: approved.length,
+      regularCount: regular.length,
+      cursandoCount: cursando.length,
+      pendingCount: pending.length,
+      pctApproved,
+      pctRegular,
+      totalCredits,
+      approvedCredits,
+      pctCredits,
+      avgNoFail,
+      avgWithFail,
+      failsCount,
+      byYear,
+      upcomingExams,
+    };
+  };
+
+  const getCorrelativaState = (profile, subject) => {
+    const reqs = Array.isArray(subject.correlativas) ? subject.correlativas : [];
+    if (reqs.length === 0) return { ok: true, missingNames: [] };
+    const missing = [];
+    for (const reqId of reqs) {
+      const reqSub = getSubject(profile, reqId);
+      if (reqSub && !isRegularOrBetter(reqSub.status)) {
+        missing.push(reqSub.name);
+      }
+    }
+    return { ok: missing.length === 0, missingNames: missing };
+  };
+
+  // --- Data Initialization ---
+  const loadInitialData = async () => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length >= 2) {
+          state.data = parsed;
+          return;
+        }
+      } catch {
+        // Fallback to fetch/default
+      }
+    }
+
+    try {
+      const res = await fetch("./data/planes.json", { cache: "no-store" });
+      if (res.ok) {
+        const json = await res.json();
+        if (json && Array.isArray(json.profiles) && json.profiles.length >= 2) {
+          state.data = json;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+          return;
+        }
+      }
+    } catch {
+      // Opening via file:// without a server falls back cleanly to DEFAULT_DATA
+    }
+
+    state.data = structuredClone(DEFAULT_DATA);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+  };
+
+  // --- Rendering ---
+  const renderProfileSwitcher = () => {
+    const el = document.getElementById("profileSwitcher");
+    const items = [
+      ...state.data.profiles.map((p) => ({
+        id: p.id,
+        label: p.name,
+        color: p.accent,
+      })),
+      { id: "juntos", label: "Juntos", color: null },
+    ];
+    el.innerHTML = items
+      .map(
+        (it) => `
+      <button type="button" class="profile-btn ${state.selectedProfile === it.id ? "is-active" : ""}" data-profile="${esc(it.id)}" role="tab" aria-selected="${state.selectedProfile === it.id}">
+        ${it.color ? `<span class="profile-dot" style="background:${esc(it.color)}"></span>` : ""}
+        <span>${esc(it.label)}</span>
+      </button>
+    `
+      )
+      .join("");
+  };
+
+  const renderPageHead = () => {
+    const el = document.getElementById("pageHead");
+    const isTogether = state.selectedProfile === "juntos";
+    const profile = isTogether ? null : getProfile(state.selectedProfile);
+
+    let title = "";
+    let subtitle = "";
+    let actions = "";
+
+    if (state.activeView === "resumen") {
+      if (isTogether) {
+        title = "Resumen compartido";
+        subtitle = `${state.data.profiles.map((p) => `${p.name} · ${p.career}`).join("  |  ")}`;
+      } else {
+        title = `Carrera de ${profile.name}`;
+        subtitle = `${profile.career} · ${profile.university}${profile.planYear ? ` · Plan ${profile.planYear}` : ""}`;
+      }
+      actions = `
+        <button type="button" class="btn btn-secondary" data-action="new-exam">+ Mesa</button>
+        ${!isTogether ? `<button type="button" class="btn btn-primary" data-action="new-subject">+ Materia</button>` : ""}
+      `;
+    } else if (state.activeView === "plan") {
+      title = isTogether ? "Planes de estudio" : `Plan de ${profile.name}`;
+      subtitle = isTogether
+        ? "Seleccioná un perfil arriba o usá el filtro para editar materias y correlativas."
+        : `${profile.career} · ${profile.subjects.length} materias cargadas`;
+      actions = `<button type="button" class="btn btn-primary" data-action="new-subject">+ Agregar materia</button>`;
+    } else if (state.activeView === "mesas") {
+      title = isTogether ? "Mesas de examen (ambos)" : `Mesas de ${profile.name}`;
+      subtitle = "Llamados, cierre de inscripción, alertas y carga de notas.";
+      actions = `<button type="button" class="btn btn-primary" data-action="new-exam">+ Agendar mesa</button>`;
+    } else {
+      title = "Respaldo y ajustes";
+      subtitle = "Editá los datos de cada perfil o descargá una copia JSON para subir a GitHub.";
+    }
+
+    el.innerHTML = `
+      <div>
+        <h1>${esc(title)}</h1>
+        <p class="page-subtitle">${esc(subtitle)}</p>
+      </div>
+      ${actions ? `<div class="head-actions">${actions}</div>` : ""}
+    `;
+  };
+
+  const renderProgressRing = (pctApproved, pctRegular, color) => {
+    const r = 48;
+    const c = 2 * Math.PI * r;
+    const offsetApproved = c - (Math.min(100, pctApproved) / 100) * c;
+    const offsetRegular = c - (Math.min(100, pctRegular) / 100) * c;
+    return `
+      <div class="ring-wrap" aria-label="Avance ${pctApproved.toFixed(1)}%">
+        <svg class="ring-svg" viewBox="0 0 118 118">
+          <circle class="ring-track" cx="59" cy="59" r="${r}" />
+          <circle class="ring-fill-secondary" cx="59" cy="59" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offsetRegular.toFixed(2)}" />
+          <circle class="ring-fill" cx="59" cy="59" r="${r}" style="stroke:${esc(color)}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offsetApproved.toFixed(2)}" />
+        </svg>
+        <div class="ring-center">
+          <span class="ring-pct">${Math.round(pctApproved)}%</span>
+          <span class="ring-sub">aprobado</span>
+        </div>
+      </div>
+    `;
+  };
+
+  const renderExamCard = (exam, showProfileBadge, compact = false) => {
+    const profile = getProfile(exam.profileId);
+    const subject = getSubject(profile, exam.subjectId);
+    const d = parseDateLocal(exam.examDate);
+    const diff = daysUntil(exam.examDate);
+    const regDiff = exam.registrationClose ? daysUntil(exam.registrationClose) : null;
+    const regUrgent = exam.status === "pendiente" && regDiff !== null && regDiff >= 0 && regDiff <= 5;
+    const countdownText = formatCountdown(diff);
+    const isSoon = diff !== null && diff >= 0 && diff <= 7 && exam.status !== "rendida" && exam.status !== "ausente";
+
+    return `
+      <article class="exam-item ${compact ? "is-compact" : ""}">
+        <div class="exam-date-box">
+          <span class="exam-day">${d ? d.getDate() : "—"}</span>
+          <span class="exam-month">${d ? MONTHS_ES[d.getMonth()] : ""}</span>
+        </div>
+        <div class="exam-body">
+          <div class="exam-subject">
+            <span>${esc(subject ? subject.name : "Materia eliminada")}</span>
+            ${showProfileBadge && profile ? `<span class="profile-chip"><span class="profile-dot" style="background:${esc(profile.accent)}"></span>${esc(profile.name)}</span>` : ""}
+            ${exam.grade !== null && exam.grade !== "" ? `<span class="badge ${Number(exam.grade) >= (Number(profile?.passGrade) || 4) ? "badge-aprobada" : "badge-alert"}">Nota ${esc(exam.grade)}</span>` : ""}
+          </div>
+          <div class="exam-meta">
+            ${exam.call ? `<span>${esc(exam.call)}</span>` : ""}
+            ${exam.time ? `<span class="mono">${esc(exam.time)} hs</span>` : ""}
+            ${exam.location ? `<span>${esc(exam.location)}</span>` : ""}
+            ${exam.registrationClose ? `<span class="${regUrgent ? "countdown is-soon" : ""}">Insc. hasta ${esc(formatShortDate(exam.registrationClose))}</span>` : ""}
+          </div>
+          ${!compact && exam.notes ? `<div class="exam-meta" style="margin-top:5px;">${esc(exam.notes)}</div>` : ""}
+        </div>
+        <div class="exam-side">
+          <span class="badge badge-${esc(exam.status)}">${esc(EXAM_STATUS_LABELS[exam.status] || exam.status)}</span>
+          ${countdownText && exam.status !== "rendida" && exam.status !== "ausente" ? `<span class="countdown ${isSoon ? "is-soon" : ""}">${esc(countdownText)}</span>` : ""}
+          ${!compact ? `<button type="button" class="btn btn-secondary btn-sm" data-edit-exam="${esc(exam.id)}">Editar</button>` : ""}
+        </div>
+      </article>
+    `;
+  };
+
+  const renderResumen = () => {
+    const container = document.getElementById("viewContainer");
+
+    if (state.selectedProfile === "juntos") {
+      const cards = state.data.profiles
+        .map((profile) => {
+          const st = computeStats(profile);
+          return `
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title" style="display:flex;align-items:center;gap:8px;">
+                    <span class="profile-dot" style="background:${esc(profile.accent)};width:10px;height:10px;"></span>
+                    ${esc(profile.name)}
+                  </h2>
+                  <div class="kpi-meta">${esc(profile.career)}</div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" data-profile="${esc(profile.id)}">Ver detalle</button>
+              </div>
+              <div class="hero-progress">
+                ${renderProgressRing(st.pctApproved, st.pctRegular, profile.accent)}
+                <div class="progress-bars">
+                  <div class="bar-row">
+                    <div class="bar-meta"><span>Aprobadas</span><strong class="mono">${st.approvedCount}/${st.total} (${st.pctApproved.toFixed(1)}%)</strong></div>
+                    <div class="bar-track"><div class="bar-fill" style="width:${st.pctApproved}%;background:${esc(profile.accent)}"></div></div>
+                  </div>
+                  <div class="bar-row">
+                    <div class="bar-meta"><span>Regular + Aprob.</span><strong class="mono">${st.approvedCount + st.regularCount}/${st.total} (${st.pctRegular.toFixed(1)}%)</strong></div>
+                    <div class="bar-track"><div class="bar-fill is-warn" style="width:${st.pctRegular}%"></div></div>
+                  </div>
+                  <div class="kpi-meta mono">
+                    Promedio s/aplazos: <strong>${st.avgNoFail !== null ? st.avgNoFail.toFixed(2) : "—"}</strong> ·
+                    Créditos: <strong>${st.approvedCredits}/${st.totalCredits}</strong>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      const allUpcoming = state.data.exams
+        .filter((e) => e.status !== "rendida" && e.status !== "ausente")
+        .filter((e) => {
+          const d = daysUntil(e.examDate);
+          return d === null || d >= -1;
+        })
+        .sort((a, b) => (a.examDate || "").localeCompare(b.examDate || ""))
+        .slice(0, 6);
+
+      container.innerHTML = `
+        <div class="together-grid">${cards}</div>
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Próximas mesas de ambos</h2>
+            <button type="button" class="btn btn-secondary btn-sm" data-goto-view="mesas">Ver todas</button>
+          </div>
+          ${
+            allUpcoming.length
+              ? `<div class="exam-list">${allUpcoming.map((e) => renderExamCard(e, true, true)).join("")}</div>`
+              : `<div class="empty-state"><p>No hay mesas próximas agendadas.</p></div>`
+          }
+        </article>
+      `;
+      return;
+    }
+
+    const profile = getProfile(state.selectedProfile);
+    const st = computeStats(profile);
+    const nextExam = st.upcomingExams[0];
+    const nextExamSub = nextExam ? getSubject(profile, nextExam.subjectId) : null;
+    const nextDays = nextExam ? daysUntil(nextExam.examDate) : null;
+
+    container.innerHTML = `
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Avance de la carrera</div>
+          <div class="kpi-value" style="color:${esc(profile.accent)}">${st.pctApproved.toFixed(1)}%</div>
+          <div class="kpi-meta">${st.approvedCount} de ${st.total} materias aprobadas</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Con regulares incluidas</div>
+          <div class="kpi-value">${st.pctRegular.toFixed(1)}%</div>
+          <div class="kpi-meta">${st.regularCount} regular(es) · ${st.cursandoCount} cursando</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Promedio general</div>
+          <div class="kpi-value">${st.avgNoFail !== null ? st.avgNoFail.toFixed(2) : "—"}</div>
+          <div class="kpi-meta">Con aplazos: <span class="mono">${st.avgWithFail !== null ? st.avgWithFail.toFixed(2) : "—"}</span> (${st.failsCount} aplazo${st.failsCount === 1 ? "" : "s"})</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Próxima mesa</div>
+          <div class="kpi-value">${nextExam ? esc(formatCountdown(nextDays)) : "—"}</div>
+          <div class="kpi-meta">${nextExam ? esc(`${nextExamSub ? nextExamSub.name : "Mesa"} · ${formatShortDate(nextExam.examDate)}`) : "Sin mesas próximas"}</div>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Progreso general y por créditos</h2>
+            <span class="kpi-meta mono">${st.approvedCredits} / ${st.totalCredits} créd.</span>
+          </div>
+          <div class="hero-progress">
+            ${renderProgressRing(st.pctApproved, st.pctRegular, profile.accent)}
+            <div class="progress-bars">
+              <div class="bar-row">
+                <div class="bar-meta"><span>Materias aprobadas</span><strong class="mono">${st.approvedCount} / ${st.total}</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${st.pctApproved}%;background:${esc(profile.accent)}"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-meta"><span>Avance por créditos</span><strong class="mono">${st.pctCredits.toFixed(1)}%</strong></div>
+                <div class="bar-track"><div class="bar-fill is-ok" style="width:${st.pctCredits}%"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-meta"><span>Aprobadas + Regulares</span><strong class="mono">${st.approvedCount + st.regularCount} / ${st.total}</strong></div>
+                <div class="bar-track"><div class="bar-fill is-warn" style="width:${st.pctRegular}%"></div></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">Avance por año</h2>
+            <button type="button" class="btn btn-secondary btn-sm" data-goto-view="plan">Ver plan</button>
+          </div>
+          <div class="year-bars">
+            ${
+              st.byYear.length
+                ? st.byYear
+                    .map((y) => {
+                      const pct = y.total ? (y.approved / y.total) * 100 : 0;
+                      return `
+                        <div class="bar-row">
+                          <div class="bar-meta">
+                            <span>${y.year}° Año</span>
+                            <span class="mono">${y.approved}/${y.total} (${Math.round(pct)}%)</span>
+                          </div>
+                          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${esc(profile.accent)}"></div></div>
+                        </div>
+                      `;
+                    })
+                    .join("")
+                : `<div class="kpi-meta">Todavía no cargaste materias.</div>`
+            }
+          </div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-head">
+          <h2 class="card-title">Próximas mesas de ${esc(profile.name)}</h2>
+          <button type="button" class="btn btn-secondary btn-sm" data-goto-view="mesas">Gestionar mesas</button>
+        </div>
+        ${
+          st.upcomingExams.length
+            ? `<div class="exam-list">${st.upcomingExams.slice(0, 4).map((e) => renderExamCard(e, false, true)).join("")}</div>`
+            : `<div class="empty-state"><p>No hay mesas próximas cargadas para ${esc(profile.name)}.</p><button type="button" class="btn btn-primary btn-sm" data-action="new-exam">+ Agendar primera mesa</button></div>`
+        }
+      </article>
+    `;
+  };
+
+  const renderPlan = () => {
+    const container = document.getElementById("viewContainer");
+    const targetProfile =
+      state.selectedProfile === "juntos" ? state.data.profiles[0] : getProfile(state.selectedProfile);
+
+    if (state.selectedProfile === "juntos") {
+      container.innerHTML = `
+        <div class="empty-state">
+          <h2 class="card-title">Elegí un perfil para editar su plan</h2>
+          <p>Usá el selector de arriba o tocá uno de estos botones para abrir su plan de estudios y correlativas.</p>
+          <div class="action-row" style="justify-content:center;">
+            ${state.data.profiles
+              .map(
+                (p) =>
+                  `<button type="button" class="btn btn-secondary" data-profile="${esc(p.id)}"><span class="profile-dot" style="background:${esc(p.accent)}"></span>Plan de ${esc(p.name)}</button>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const q = state.planSearch.trim().toLowerCase();
+    const filtered = targetProfile.subjects.filter((s) => {
+      if (q && !s.name.toLowerCase().includes(q) && !(s.note || "").toLowerCase().includes(q)) return false;
+      if (state.planFilter === "aprobadas") return isApproved(s.status);
+      if (state.planFilter !== "todas") return s.status === state.planFilter;
+      return true;
+    });
+
+    const yearsMap = new Map();
+    for (const s of filtered) {
+      const y = Number(s.year) || 1;
+      if (!yearsMap.has(y)) yearsMap.set(y, []);
+      yearsMap.get(y).push(s);
+    }
+    const years = Array.from(yearsMap.keys()).sort((a, b) => a - b);
+
+    const filterDefs = [
+      { id: "todas", label: "Todas" },
+      { id: "aprobadas", label: "Aprobadas" },
+      { id: "regular", label: "Regulares" },
+      { id: "cursando", label: "Cursando" },
+      { id: "pendiente", label: "Pendientes" },
+    ];
+
+    const listHtml = years.length
+      ? years
+          .map((year) => {
+            const items = yearsMap.get(year).sort((a, b) => (a.term || 0) - (b.term || 0) || a.name.localeCompare(b.name));
+            const allInYear = targetProfile.subjects.filter((s) => (Number(s.year) || 1) === year);
+            const appInYear = allInYear.filter((s) => isApproved(s.status)).length;
+            const yearPct = allInYear.length ? Math.round((appInYear / allInYear.length) * 100) : 0;
+
+            return `
+              <section class="year-group">
+                <div class="year-header">
+                  <h2 class="year-title">${year}° Año</h2>
+                  <span class="year-stat mono">${appInYear}/${allInYear.length} aprobadas (${yearPct}%)</span>
+                </div>
+                <div class="subject-table">
+                  ${items
+                    .map((s) => {
+                      const corr = getCorrelativaState(targetProfile, s);
+                      const termText = s.term === 0 ? "Anual" : `${s.term}° cuat.`;
+                      const corrText =
+                        s.status === "pendiente" && (s.correlativas || []).length > 0
+                          ? corr.ok
+                            ? `<span class="unlock-tag">Habilitada</span>`
+                            : `<span class="lock-tag">Falta: ${esc(corr.missingNames.join(", "))}</span>`
+                          : "";
+                      return `
+                        <div class="subject-row">
+                          <div class="subject-main">
+                            <div class="subject-name">
+                              <span>${esc(s.name)}</span>
+                              <span class="badge badge-${esc(s.status)}">${esc(STATUS_LABELS[s.status] || s.status)}</span>
+                            </div>
+                            <div class="subject-meta">
+                              <span>${termText}</span>
+                              <span>${Number(s.credits) || 0} créd.</span>
+                              ${corrText}
+                              ${s.note ? `<span>· ${esc(s.note)}</span>` : ""}
+                            </div>
+                          </div>
+                          <div class="subject-credits mono" style="font-size:0.78rem;color:var(--text-soft);">${Number(s.credits) || 0} cr</div>
+                          <div class="grade-cell">${s.grade !== null && s.grade !== "" ? esc(s.grade) : "—"}</div>
+                          <select class="status-select" data-quick-status="${esc(s.id)}" aria-label="Estado de ${esc(s.name)}">
+                            ${Object.entries(STATUS_LABELS)
+                              .map(([val, lbl]) => `<option value="${val}" ${s.status === val ? "selected" : ""}>${lbl}</option>`)
+                              .join("")}
+                          </select>
+                          <button type="button" class="btn btn-secondary btn-sm" data-edit-subject="${esc(s.id)}">Editar</button>
+                        </div>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </section>
+            `;
+          })
+          .join("")
+      : `<div class="empty-state"><p>No hay materias que coincidan con tu búsqueda o filtro.</p></div>`;
+
+    container.innerHTML = `
+      <div class="toolbar">
+        <input type="search" class="search-input" id="planSearchInput" placeholder="Buscar materia o nota..." value="${esc(state.planSearch)}" />
+        <div class="filter-pills">
+          ${filterDefs
+            .map(
+              (f) => `<button type="button" class="pill ${state.planFilter === f.id ? "is-active" : ""}" data-plan-filter="${f.id}">${f.label}</button>`
+            )
+            .join("")}
+        </div>
+      </div>
+      ${listHtml}
+    `;
+
+    const searchEl = document.getElementById("planSearchInput");
+    searchEl.addEventListener("input", (e) => {
+      state.planSearch = e.target.value;
+      const caret = e.target.selectionStart;
+      renderPlan();
+      const ref = document.getElementById("planSearchInput");
+      if (ref) {
+        ref.focus();
+        ref.setSelectionRange(caret, caret);
+      }
+    });
+  };
+
+  const renderMesas = () => {
+    const container = document.getElementById("viewContainer");
+    const isTogether = state.selectedProfile === "juntos";
+
+    let exams = state.data.exams.filter((e) => isTogether || e.profileId === state.selectedProfile);
+    if (state.examFilter === "proximas") {
+      exams = exams.filter((e) => e.status !== "rendida" && e.status !== "ausente");
+      exams.sort((a, b) => (a.examDate || "").localeCompare(b.examDate || ""));
+    } else if (state.examFilter === "pasadas") {
+      exams = exams.filter((e) => e.status === "rendida" || e.status === "ausente");
+      exams.sort((a, b) => (b.examDate || "").localeCompare(a.examDate || ""));
+    } else {
+      exams.sort((a, b) => (a.examDate || "").localeCompare(b.examDate || ""));
+    }
+
+    const tabs = [
+      { id: "proximas", label: "Próximas / activas" },
+      { id: "pasadas", label: "Rendidas / historial" },
+      { id: "todas", label: "Todas" },
+    ];
+
+    container.innerHTML = `
+      <div class="toolbar">
+        <div class="filter-pills">
+          ${tabs
+            .map(
+              (t) => `<button type="button" class="pill ${state.examFilter === t.id ? "is-active" : ""}" data-exam-filter="${t.id}">${t.label}</button>`
+            )
+            .join("")}
+        </div>
+      </div>
+      ${
+        exams.length
+          ? `<div class="exam-list">${exams.map((e) => renderExamCard(e, isTogether, false)).join("")}</div>`
+          : `<div class="empty-state"><p>No hay mesas en esta vista.</p><button type="button" class="btn btn-primary btn-sm" data-action="new-exam">+ Agendar mesa</button></div>`
+      }
+    `;
+  };
+
+  const renderAjustes = () => {
+    const container = document.getElementById("viewContainer");
+    const profileForms = state.data.profiles
+      .map(
+        (p) => `
+        <form class="card form-stack" data-profile-form="${esc(p.id)}">
+          <div class="card-head" style="margin-bottom:4px;">
+            <h2 class="card-title" style="display:flex;align-items:center;gap:8px;">
+              <span class="profile-dot" style="background:${esc(p.accent)};width:10px;height:10px;"></span>
+              Perfil: ${esc(p.name)}
+            </h2>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Nombre</label>
+              <input type="text" name="name" value="${esc(p.name)}" required />
+            </div>
+            <div class="field">
+              <label>Color distintivo</label>
+              <input type="color" name="accent" value="${esc(p.accent)}" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Carrera</label>
+            <input type="text" name="career" value="${esc(p.career)}" required />
+          </div>
+          <div class="field">
+            <label>Universidad / Facultad</label>
+            <input type="text" name="university" value="${esc(p.university)}" />
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Año de plan</label>
+              <input type="text" name="planYear" value="${esc(p.planYear || "")}" placeholder="Ej: 2023" />
+            </div>
+            <div class="field">
+              <label>Nota mínima aprobación</label>
+              <input type="number" name="passGrade" min="1" max="10" value="${Number(p.passGrade) || 4}" />
+            </div>
+          </div>
+          <div class="action-row" style="margin-top:4px;">
+            <button type="submit" class="btn btn-primary btn-sm">Guardar perfil</button>
+          </div>
+        </form>
+      `
+      )
+      .join("");
+
+    container.innerHTML = `
+      <div class="settings-grid">${profileForms}</div>
+      <article class="card">
+        <div class="card-head">
+          <h2 class="card-title">Respaldo y publicación en GitHub Pages</h2>
+        </div>
+        <p class="page-subtitle" style="margin-bottom:14px;">
+          Todos los cambios se guardan automáticamente en este navegador (<span class="mono">localStorage</span>).
+          Exportá el archivo JSON para hacer backup, pasárselo a tu novia o reemplazar <span class="mono">data/planes.json</span> en tu repositorio de GitHub.
+        </p>
+        <div class="action-row">
+          <button type="button" class="btn btn-primary" id="exportJsonBtn">Exportar respaldo JSON</button>
+          <button type="button" class="btn btn-secondary" id="importJsonBtn">Importar JSON</button>
+          <input type="file" accept="application/json,.json" id="importJsonInput" class="file-input-hidden" />
+          <button type="button" class="btn btn-danger-ghost" id="resetDataBtn">Restaurar datos de ejemplo</button>
+        </div>
+      </article>
+    `;
+
+    document.querySelectorAll("[data-profile-form]").forEach((form) => {
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const pid = form.getAttribute("data-profile-form");
+        const p = getProfile(pid);
+        if (!p) return;
+        const fd = new FormData(form);
+        p.name = String(fd.get("name") || "").trim() || p.name;
+        p.accent = String(fd.get("accent") || p.accent);
+        p.career = String(fd.get("career") || "").trim() || p.career;
+        p.university = String(fd.get("university") || "").trim();
+        p.planYear = String(fd.get("planYear") || "").trim();
+        p.passGrade = Number(fd.get("passGrade")) || 4;
+        saveData();
+        render();
+      });
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `planes.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("Respaldo planes.json descargado");
+    });
+
+    const fileInput = document.getElementById("importJsonInput");
+    document.getElementById("importJsonBtn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed || !Array.isArray(parsed.profiles) || !Array.isArray(parsed.exams)) {
+          throw new Error("Formato inválido");
+        }
+        state.data = parsed;
+        if (state.selectedProfile !== "juntos" && !getProfile(state.selectedProfile)) {
+          state.selectedProfile = state.data.profiles[0].id;
+        }
+        saveData(true);
+        toast("Datos importados correctamente");
+        render();
+      } catch {
+        toast("No se pudo leer el archivo JSON");
+      } finally {
+        fileInput.value = "";
+      }
+    });
+
+    document.getElementById("resetDataBtn").addEventListener("click", () => {
+      if (!confirm("¿Seguro que querés restaurar los datos de ejemplo? Se reemplazarán los cambios locales.")) return;
+      state.data = structuredClone(DEFAULT_DATA);
+      state.selectedProfile = state.data.profiles[0].id;
+      saveData(true);
+      toast("Datos de ejemplo restaurados");
+      render();
+    });
+  };
+
+  const render = () => {
+    applyAccent();
+    renderProfileSwitcher();
+    document.querySelectorAll(".nav-tab").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.getAttribute("data-view") === state.activeView);
+    });
+    renderPageHead();
+    if (state.activeView === "resumen") renderResumen();
+    else if (state.activeView === "plan") renderPlan();
+    else if (state.activeView === "mesas") renderMesas();
+    else renderAjustes();
+    updateSavedLabel();
+  };
+
+  // --- Modals ---
+  const openSubjectModal = (subjectId = null) => {
+    const profileId =
+      state.selectedProfile === "juntos" ? state.data.profiles[0].id : state.selectedProfile;
+    const profile = getProfile(profileId);
+    if (!profile) return;
+
+    const modal = document.getElementById("subjectModal");
+    const isEdit = Boolean(subjectId);
+    const sub = isEdit ? getSubject(profile, subjectId) : null;
+
+    document.getElementById("subjectModalTitle").textContent = isEdit
+      ? "Editar materia"
+      : `Nueva materia (${profile.name})`;
+    document.getElementById("subId").value = sub ? sub.id : "";
+    document.getElementById("subProfileId").value = profile.id;
+    document.getElementById("subName").value = sub ? sub.name : "";
+    document.getElementById("subYear").value = sub ? sub.year : 1;
+    document.getElementById("subTerm").value = sub ? String(sub.term) : "1";
+    document.getElementById("subCredits").value = sub ? (sub.credits ?? 6) : 6;
+    document.getElementById("subStatus").value = sub ? sub.status : "pendiente";
+    document.getElementById("subGrade").value = sub && sub.grade !== null ? sub.grade : "";
+    document.getElementById("subAttempts").value =
+      sub && Array.isArray(sub.attempts) ? sub.attempts.join(", ") : "";
+    document.getElementById("subNote").value = sub ? sub.note || "" : "";
+
+    const corrList = document.getElementById("subCorrelativasList");
+    const selectedCorr = new Set(sub?.correlativas || []);
+    const candidates = profile.subjects.filter((s) => !sub || s.id !== sub.id);
+    corrList.innerHTML = candidates.length
+      ? candidates
+          .sort((a, b) => a.year - b.year || a.name.localeCompare(b.name))
+          .map(
+            (c) => `
+          <label class="chip-check">
+            <input type="checkbox" value="${esc(c.id)}" ${selectedCorr.has(c.id) ? "checked" : ""} />
+            <span>${esc(c.name)}</span>
+          </label>
+        `
+          )
+          .join("")
+      : `<span class="field-hint">Cargá más materias para vincular correlativas.</span>`;
+
+    document.getElementById("deleteSubjectBtn").hidden = !isEdit;
+    modal.showModal();
+  };
+
+  const populateExamSubjects = (profileId, selectedSubjectId = "") => {
+    const profile = getProfile(profileId);
+    const select = document.getElementById("examSubjectId");
+    if (!profile || !profile.subjects.length) {
+      select.innerHTML = `<option value="">(Sin materias cargadas)</option>`;
+      return;
+    }
+    const sorted = [...profile.subjects].sort((a, b) => a.year - b.year || a.name.localeCompare(b.name));
+    select.innerHTML = sorted
+      .map(
+        (s) =>
+          `<option value="${esc(s.id)}" ${s.id === selectedSubjectId ? "selected" : ""}>${esc(s.name)} (${s.year}°)</option>`
+      )
+      .join("");
+  };
+
+  const openExamModal = (examId = null) => {
+    const modal = document.getElementById("examModal");
+    const isEdit = Boolean(examId);
+    const exam = isEdit ? state.data.exams.find((e) => e.id === examId) : null;
+    const defaultProfileId =
+      exam?.profileId ||
+      (state.selectedProfile === "juntos" ? state.data.profiles[0].id : state.selectedProfile);
+
+    document.getElementById("examModalTitle").textContent = isEdit
+      ? "Editar mesa de examen"
+      : "Nueva mesa de examen";
+    document.getElementById("examId").value = exam ? exam.id : "";
+
+    const profileSelect = document.getElementById("examProfileId");
+    profileSelect.innerHTML = state.data.profiles
+      .map(
+        (p) =>
+          `<option value="${esc(p.id)}" ${p.id === defaultProfileId ? "selected" : ""}>${esc(p.name)} (${esc(p.career)})</option>`
+      )
+      .join("");
+
+    populateExamSubjects(defaultProfileId, exam?.subjectId || "");
+    document.getElementById("examDate").value = exam ? exam.examDate : "";
+    document.getElementById("examTime").value = exam ? exam.time || "09:00" : "09:00";
+    document.getElementById("examRegClose").value = exam ? exam.registrationClose || "" : "";
+    document.getElementById("examCall").value = exam ? exam.call || "" : "";
+    document.getElementById("examLocation").value = exam ? exam.location || "" : "";
+    document.getElementById("examStatus").value = exam ? exam.status : "anotado";
+    document.getElementById("examGrade").value = exam && exam.grade !== null ? exam.grade : "";
+    document.getElementById("examNotes").value = exam ? exam.notes || "" : "";
+    document.getElementById("examSyncSubject").checked = true;
+    document.getElementById("deleteExamBtn").hidden = !isEdit;
+    modal.showModal();
+  };
+
+  // --- Events ---
+  const bindGlobalEvents = () => {
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    document.addEventListener("click", (e) => {
+      const profileBtn = e.target.closest("[data-profile]");
+      if (profileBtn) {
+        state.selectedProfile = profileBtn.getAttribute("data-profile");
+        render();
+        return;
+      }
+
+      const navTab = e.target.closest("[data-view], [data-goto-view]");
+      if (navTab) {
+        state.activeView = navTab.getAttribute("data-view") || navTab.getAttribute("data-goto-view");
+        render();
+        return;
+      }
+
+      const planFilter = e.target.closest("[data-plan-filter]");
+      if (planFilter) {
+        state.planFilter = planFilter.getAttribute("data-plan-filter");
+        renderPlan();
+        return;
+      }
+
+      const examFilter = e.target.closest("[data-exam-filter]");
+      if (examFilter) {
+        state.examFilter = examFilter.getAttribute("data-exam-filter");
+        renderMesas();
+        return;
+      }
+
+      const actionBtn = e.target.closest("[data-action]");
+      if (actionBtn) {
+        const act = actionBtn.getAttribute("data-action");
+        if (act === "new-subject") openSubjectModal();
+        if (act === "new-exam") openExamModal();
+        return;
+      }
+
+      const editSubBtn = e.target.closest("[data-edit-subject]");
+      if (editSubBtn) {
+        openSubjectModal(editSubBtn.getAttribute("data-edit-subject"));
+        return;
+      }
+
+      const editExamBtn = e.target.closest("[data-edit-exam]");
+      if (editExamBtn) {
+        openExamModal(editExamBtn.getAttribute("data-edit-exam"));
+        return;
+      }
+
+      const closeBtn = e.target.closest("[data-close-modal]");
+      if (closeBtn) {
+        const target = document.getElementById(closeBtn.getAttribute("data-close-modal"));
+        if (target) target.close();
+      }
+    });
+
+    document.addEventListener("change", (e) => {
+      const statusSel = e.target.closest("[data-quick-status]");
+      if (statusSel) {
+        const subId = statusSel.getAttribute("data-quick-status");
+        const profile = getProfile(state.selectedProfile);
+        const sub = getSubject(profile, subId);
+        if (sub) {
+          sub.status = statusSel.value;
+          saveData();
+          render();
+        }
+      }
+    });
+
+    document.getElementById("examProfileId").addEventListener("change", (e) => {
+      populateExamSubjects(e.target.value);
+    });
+
+    document.getElementById("subjectForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("subId").value;
+      const profile = getProfile(document.getElementById("subProfileId").value);
+      if (!profile) return;
+
+      const gradeRaw = document.getElementById("subGrade").value.trim();
+      const grade = gradeRaw === "" ? null : Number(gradeRaw);
+      const attemptsRaw = document.getElementById("subAttempts").value.trim();
+      const attempts = attemptsRaw
+        ? attemptsRaw
+            .split(",")
+            .map((v) => Number(v.trim()))
+            .filter((n) => !Number.isNaN(n) && n >= 1 && n <= 10)
+        : grade !== null && !Number.isNaN(grade)
+        ? [grade]
+        : [];
+
+      const correlativas = Array.from(
+        document.querySelectorAll("#subCorrelativasList input[type='checkbox']:checked")
+      ).map((el) => el.value);
+
+      const payload = {
+        id: id || uid("sub"),
+        name: document.getElementById("subName").value.trim(),
+        year: Number(document.getElementById("subYear").value) || 1,
+        term: Number(document.getElementById("subTerm").value),
+        credits: Number(document.getElementById("subCredits").value) || 0,
+        status: document.getElementById("subStatus").value,
+        grade: grade !== null && !Number.isNaN(grade) ? grade : null,
+        attempts,
+        correlativas,
+        note: document.getElementById("subNote").value.trim(),
+      };
+
+      const idx = profile.subjects.findIndex((s) => s.id === payload.id);
+      if (idx >= 0) profile.subjects[idx] = payload;
+      else profile.subjects.push(payload);
+
+      saveData();
+      document.getElementById("subjectModal").close();
+      render();
+    });
+
+    document.getElementById("deleteSubjectBtn").addEventListener("click", () => {
+      const id = document.getElementById("subId").value;
+      const profile = getProfile(document.getElementById("subProfileId").value);
+      if (!profile || !id) return;
+      if (!confirm("¿Eliminar esta materia y sus mesas asociadas?")) return;
+      profile.subjects = profile.subjects.filter((s) => s.id !== id);
+      profile.subjects.forEach((s) => {
+        s.correlativas = (s.correlativas || []).filter((cid) => cid !== id);
+      });
+      state.data.exams = state.data.exams.filter((ex) => ex.subjectId !== id);
+      saveData();
+      document.getElementById("subjectModal").close();
+      render();
+    });
+
+    document.getElementById("examForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("examId").value;
+      const profileId = document.getElementById("examProfileId").value;
+      const subjectId = document.getElementById("examSubjectId").value;
+      const gradeRaw = document.getElementById("examGrade").value.trim();
+      const grade = gradeRaw === "" ? null : Number(gradeRaw);
+
+      const payload = {
+        id: id || uid("ex"),
+        profileId,
+        subjectId,
+        examDate: document.getElementById("examDate").value,
+        time: document.getElementById("examTime").value,
+        registrationClose: document.getElementById("examRegClose").value,
+        call: document.getElementById("examCall").value.trim(),
+        location: document.getElementById("examLocation").value.trim(),
+        status: document.getElementById("examStatus").value,
+        grade: grade !== null && !Number.isNaN(grade) ? grade : null,
+        notes: document.getElementById("examNotes").value.trim(),
+      };
+
+      const idx = state.data.exams.findIndex((ex) => ex.id === payload.id);
+      const prevGrade = idx >= 0 ? state.data.exams[idx].grade : null;
+      if (idx >= 0) state.data.exams[idx] = payload;
+      else state.data.exams.push(payload);
+
+      if (document.getElementById("examSyncSubject").checked && payload.grade !== null) {
+        const profile = getProfile(profileId);
+        const sub = getSubject(profile, subjectId);
+        if (sub) {
+          const passGrade = Number(profile.passGrade) || 4;
+          sub.attempts = Array.isArray(sub.attempts) ? sub.attempts : [];
+          if (idx < 0 || prevGrade !== payload.grade) sub.attempts.push(payload.grade);
+          if (payload.grade >= passGrade) {
+            sub.status = "aprobada";
+            sub.grade = payload.grade;
+          }
+        }
+      }
+
+      saveData();
+      document.getElementById("examModal").close();
+      render();
+    });
+
+    document.getElementById("deleteExamBtn").addEventListener("click", () => {
+      const id = document.getElementById("examId").value;
+      if (!id) return;
+      if (!confirm("¿Eliminar esta mesa de examen?")) return;
+      state.data.exams = state.data.exams.filter((ex) => ex.id !== id);
+      saveData();
+      document.getElementById("examModal").close();
+      render();
+    });
+
+    // Close modals when clicking backdrop
+    document.querySelectorAll("dialog.modal").forEach((dlg) => {
+      dlg.addEventListener("click", (e) => {
+        if (e.target === dlg) dlg.close();
+      });
+    });
+  };
+
+  // --- Boot ---
+  const init = async () => {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme === "dark" || savedTheme === "light") {
+      applyTheme(savedTheme);
+    }
+    await loadInitialData();
+    state.selectedProfile = state.data.profiles[0].id;
+    bindGlobalEvents();
+    render();
+  };
+
+  init();
+})();

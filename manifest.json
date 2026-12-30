@@ -1,0 +1,17 @@
+{
+  "name": "Nuestras Carreras",
+  "short_name": "Carreras",
+  "description": "Seguimiento de planes de estudio, correlativas, porcentaje de carrera y mesas de examen.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F8F7F4",
+  "theme_color": "#1E6F73",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

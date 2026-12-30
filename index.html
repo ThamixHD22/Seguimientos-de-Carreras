@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nuestras Carreras · Planes de Estudio y Mesas</title>
+  <meta name="description" content="Seguimiento compartido de carreras universitarias: planes de estudio, correlativas, porcentaje de avance, promedio y mesas de examen." />
+  <meta name="theme-color" content="#1E6F73" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img src="./icon.svg" alt="" class="brand-icon" width="28" height="28" />
+        <span class="brand-title">Nuestras Carreras</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="profile-switcher" role="tablist" aria-label="Seleccionar perfil" id="profileSwitcher"></div>
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Cambiar tema claro u oscuro" title="Cambiar tema">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <nav class="nav-strip" aria-label="Secciones principales">
+      <div class="container nav-inner">
+        <button type="button" class="nav-tab is-active" data-view="resumen" id="tab-resumen">Resumen</button>
+        <button type="button" class="nav-tab" data-view="plan" id="tab-plan">Plan de estudios</button>
+        <button type="button" class="nav-tab" data-view="mesas" id="tab-mesas">Mesas de examen</button>
+        <button type="button" class="nav-tab" data-view="ajustes" id="tab-ajustes">Respaldo y ajustes</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container main-content" id="appRoot">
+    <section class="page-head" id="pageHead"></section>
+    <section class="view-container" id="viewContainer" aria-live="polite"></section>
+  </main>
+
+  <footer class="container footer">
+    <span>Guardado local automático en este navegador · Listo para GitHub Pages</span>
+    <span id="lastSavedLabel" class="mono"></span>
+  </footer>
+
+  <!-- Modal: Materia -->
+  <dialog class="modal" id="subjectModal" aria-labelledby="subjectModalTitle">
+    <form class="modal-form" id="subjectForm">
+      <div class="modal-head">
+        <h2 id="subjectModalTitle">Nueva materia</h2>
+        <button type="button" class="icon-btn" data-close-modal="subjectModal" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="subId" />
+        <input type="hidden" id="subProfileId" />
+
+        <div class="field">
+          <label for="subName">Nombre de la materia</label>
+          <input type="text" id="subName" required placeholder="Ej: Análisis Matemático I" />
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="subYear">Año</label>
+            <input type="number" id="subYear" min="1" max="10" required value="1" />
+          </div>
+          <div class="field">
+            <label for="subTerm">Cuatrimestre</label>
+            <select id="subTerm">
+              <option value="1">1° Cuat.</option>
+              <option value="2">2° Cuat.</option>
+              <option value="0">Anual</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="subCredits">Créditos / Hs</label>
+            <input type="number" id="subCredits" min="0" max="50" value="6" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="subStatus">Estado</label>
+            <select id="subStatus">
+              <option value="pendiente">Pendiente</option>
+              <option value="cursando">Cursando</option>
+              <option value="regular">Regular</option>
+              <option value="promocionada">Promocionada</option>
+              <option value="aprobada">Aprobada (final)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="subGrade">Nota final (1–10)</label>
+            <input type="number" id="subGrade" min="1" max="10" step="0.5" placeholder="Opcional" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="subAttempts">Historial de notas / aplazos (separadas por coma)</label>
+          <input type="text" id="subAttempts" placeholder="Ej: 2, 6  (sirve para promedio con aplazos)" />
+          <small class="field-hint">Si la dejás vacía y cargás nota final, se toma esa nota.</small>
+        </div>
+
+        <div class="field">
+          <label>Correlativas previas</label>
+          <div class="chip-checklist" id="subCorrelativasList"></div>
+        </div>
+
+        <div class="field">
+          <label for="subNote">Notas o recordatorios</label>
+          <textarea id="subNote" rows="2" placeholder="Ej: Falta TP final, cátedra turno noche..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger-ghost" id="deleteSubjectBtn" hidden>Eliminar</button>
+        <div class="modal-foot-right">
+          <button type="button" class="btn btn-secondary" data-close-modal="subjectModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar materia</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Mesa de Examen -->
+  <dialog class="modal" id="examModal" aria-labelledby="examModalTitle">
+    <form class="modal-form" id="examForm">
+      <div class="modal-head">
+        <h2 id="examModalTitle">Nueva mesa de examen</h2>
+        <button type="button" class="icon-btn" data-close-modal="examModal" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="examId" />
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="examProfileId">Estudiante</label>
+            <select id="examProfileId" required></select>
+          </div>
+          <div class="field">
+            <label for="examSubjectId">Materia</label>
+            <select id="examSubjectId" required></select>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="examDate">Fecha de mesa</label>
+            <input type="date" id="examDate" required />
+          </div>
+          <div class="field">
+            <label for="examTime">Hora</label>
+            <input type="time" id="examTime" value="09:00" />
+          </div>
+          <div class="field">
+            <label for="examRegClose">Cierre inscripción</label>
+            <input type="date" id="examRegClose" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="examCall">Llamado / Turno</label>
+            <input type="text" id="examCall" placeholder="Ej: 1° llamado Febrero" />
+          </div>
+          <div class="field">
+            <label for="examLocation">Aula / Modalidad</label>
+            <input type="text" id="examLocation" placeholder="Ej: Aula 204 · Oral" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="examStatus">Estado</label>
+            <select id="examStatus">
+              <option value="pendiente">Por definir</option>
+              <option value="anotado">Anotado/a</option>
+              <option value="rendida">Rendida</option>
+              <option value="ausente">Ausente / Baja</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="examGrade">Nota (si ya rendiste)</label>
+            <input type="number" id="examGrade" min="1" max="10" step="0.5" placeholder="Ej: 8" />
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="examSyncSubject" checked />
+          <span>Al guardar una nota, actualizar automáticamente la materia en el plan de estudios</span>
+        </label>
+
+        <div class="field">
+          <label for="examNotes">Notas</label>
+          <textarea id="examNotes" rows="2" placeholder="Ej: Llevar libreta, entra unidad 1 a 5..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger-ghost" id="deleteExamBtn" hidden>Eliminar</button>
+        <div class="modal-foot-right">
+          <button type="button" class="btn btn-secondary" data-close-modal="examModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar mesa</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

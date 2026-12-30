@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <header class="topbar">
@@ -478,24 +478,31 @@
   </dialog>
 
   <!-- Modal: Ver Instantánea -->
-  <dialog class="modal" id="storyViewModal" aria-labelledby="storyViewTitle">
-    <div class="modal-form">
-      <div class="modal-head">
-        <div>
-          <h2 id="storyViewTitle" style="margin:0;">Instantánea</h2>
-          <small id="storyViewMeta" class="field-hint"></small>
+  <dialog class="modal story-viewer-modal" id="storyViewModal" aria-labelledby="storyViewTitle">
+    <div class="story-viewer-shell">
+      <div class="story-progress-bars" id="storyProgressBars"></div>
+      <div class="story-viewer-head">
+        <div class="story-viewer-author">
+          <span class="profile-dot" id="storyViewDot" style="width:10px;height:10px;"></span>
+          <div>
+            <div id="storyViewTitle" style="font-weight:700;font-size:0.94rem;">Instantánea</div>
+            <small id="storyViewMeta" style="color:rgba(255,255,255,0.68);font-size:0.75rem;"></small>
+          </div>
         </div>
-        <button type="button" class="icon-btn" data-close-modal="storyViewModal" aria-label="Cerrar">×</button>
+        <button type="button" class="icon-btn" style="color:#fff;" data-close-modal="storyViewModal" aria-label="Cerrar">×</button>
       </div>
-      <div class="modal-body">
+      <div class="story-viewer-stage" id="storyViewerStage" title="Tocá a la derecha para avanzar o a la izquierda para volver">
         <img id="storyViewImg" class="story-viewer-img" alt="Instantánea" />
-        <p id="storyViewCaption" style="margin:10px 0 0;font-weight:500;"></p>
+        <span class="story-nav-hint is-prev" id="storyPrevHint" aria-hidden="true">‹</span>
+        <span class="story-nav-hint is-next" id="storyNextHint" aria-hidden="true">›</span>
       </div>
-      <div class="modal-foot">
-        <button type="button" class="btn btn-danger-ghost" id="deleteStoryBtn" hidden>Borrar</button>
-        <div class="modal-foot-right">
-          <button type="button" class="btn btn-secondary" data-close-modal="storyViewModal">Cerrar</button>
-          <a id="downloadStoryBtn" class="btn btn-primary" download="instantanea.jpg">Descargar</a>
+      <div class="story-viewer-foot">
+        <p id="storyViewCaption" class="story-viewer-caption"></p>
+        <div class="story-viewer-actions">
+          <button type="button" class="btn btn-danger-ghost btn-sm" id="deleteStoryBtn" hidden>Borrar</button>
+          <div class="modal-foot-right">
+            <a id="downloadStoryBtn" class="btn btn-primary btn-sm" download="instantanea.jpg">Descargar</a>
+          </div>
         </div>
       </div>
     </div>
@@ -503,6 +510,6 @@
 
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="./app.js?v=8"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>

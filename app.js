@@ -125,11 +125,13 @@
     schedules: [],
     loveNotes: [],
     stories: [],
+    streakLog: {},
   };
 
   const STORY_TTL_MS = 24 * 60 * 60 * 1000;
   let pendingStoryDataUrl = "";
-  let activeViewingStoryId = null;
+  let activeStoryQueue = [];
+  let activeStoryIndex = 0;
 
   const DAYS_ES = {
     1: "Lunes",
@@ -319,6 +321,7 @@
       schedules: Array.isArray(raw.schedules) ? raw.schedules : [],
       loveNotes: Array.isArray(raw.loveNotes) ? raw.loveNotes : [],
       stories: pruneExpiredStories(Array.isArray(raw.stories) ? raw.stories : []),
+      streakLog: raw.streakLog && typeof raw.streakLog === "object" ? raw.streakLog : {},
       profiles: raw.profiles.map((p) => ({
         ...p,
         subjects: Array.isArray(p.subjects)
@@ -899,34 +902,94 @@
     }
   };
 
+  const localIsoDate = (offsetDays = 0) => {
+    const d = todayLocal();
+    d.setDate(d.getDate() + offsetDays);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
+  const recordStreakUpload = (authorId) => {
+    const today = localIsoDate(0);
+    const log = state.data.streakLog && typeof state.data.streakLog === "object" ? state.data.streakLog : {};
+    const list = Array.isArray(log[today]) ? log[today] : [];
+    if (!list.includes(authorId)) list.push(authorId);
+    log[today] = list;
+    // Conservar últimos 90 días para mantener liviano Firebase
+    const cutoff = localIsoDate(-90);
+    Object.keys(log).forEach((k) => {
+      if (k < cutoff) delete log[k];
+    });
+    state.data.streakLog = log;
+  };
+
+  const computeStreak = () => {
+    const log = state.data.streakLog && typeof state.data.streakLog === "object" ? state.data.streakLog : {};
+    const profileIds = state.data.profiles.map((p) => p.id);
+    const isDayComplete = (iso) => {
+      const list = Array.isArray(log[iso]) ? log[iso] : [];
+      return profileIds.every((id) => list.includes(id));
+    };
+
+    const today = localIsoDate(0);
+    const todayList = Array.isArray(log[today]) ? log[today] : [];
+    const todayDone = isDayComplete(today);
+
+    let count = 0;
+    let offset = todayDone ? 0 : -1;
+    while (offset > -90) {
+      if (isDayComplete(localIsoDate(offset))) {
+        count += 1;
+        offset -= 1;
+      } else {
+        break;
+      }
+    }
+
+    return { count, todayDone, todayList };
+  };
+
   const renderStoriesBar = () => {
     const active = pruneExpiredStories(state.data.stories);
     if (Array.isArray(state.data.stories) && active.length !== state.data.stories.length) {
       state.data.stories = active;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
     }
-    const itemsHtml = active
-      .slice()
-      .reverse()
-      .map((s) => {
-        const author = getProfile(s.authorId);
+
+    const streak = computeStreak();
+    const streakChecks = state.data.profiles
+      .map((p) => `${streak.todayList.includes(p.id) ? "✓" : "⏳"} ${esc(p.name)}`)
+      .join(" · ");
+
+    const itemsHtml = state.data.profiles
+      .map((author) => {
+        const group = active.filter((s) => s.authorId === author.id);
+        if (!group.length) return "";
+        const latest = group[group.length - 1];
         return `
-          <button type="button" class="story-item" data-view-story="${esc(s.id)}">
-            <span class="story-ring" style="${author ? `background:linear-gradient(135deg, ${esc(author.accent)}, #e06d94);` : ""}">
-              <img src="${esc(s.imageData)}" alt="${esc(author ? author.name : "Foto")}" class="story-thumb" />
+          <button type="button" class="story-item" data-view-author-stories="${esc(author.id)}">
+            <span class="story-ring" style="background:linear-gradient(135deg, ${esc(author.accent)}, #e06d94);">
+              <img src="${esc(latest.imageData)}" alt="${esc(author.name)}" class="story-thumb" />
+              ${group.length > 1 ? `<span class="story-count-pill">${group.length}</span>` : ""}
             </span>
-            <span class="story-label">${esc(author ? author.name : "Foto")}</span>
-            <span class="story-sub">Quedan ${esc(formatStoryRemaining(s.createdAtMs))}</span>
+            <span class="story-label">${esc(author.name)}</span>
+            <span class="story-sub">Quedan ${esc(formatStoryRemaining(latest.createdAtMs))}</span>
           </button>
         `;
       })
+      .filter(Boolean)
       .join("");
 
     return `
       <section class="stories-bar">
         <div class="stories-bar-head">
           <h2 class="stories-bar-title">📸 Instantáneas (24 hs)</h2>
-          <span class="kpi-meta">${active.length ? `${active.length} activa${active.length === 1 ? "" : "s"}` : "Se borran solas a las 24 hs"}</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="streak-badge">🔥 Racha: ${streak.count} día${streak.count === 1 ? "" : "s"}</span>
+            <span class="streak-status">${streakChecks}</span>
+          </div>
         </div>
         <div class="stories-strip">
           <button type="button" class="story-item" data-action="new-story">
@@ -1744,22 +1807,29 @@
     modal.showModal();
   };
 
-  const openStoryViewModal = (storyId) => {
-    const active = pruneExpiredStories(state.data.stories);
-    const story = active.find((s) => s.id === storyId);
+  const renderCurrentStoryFrame = () => {
+    const story = activeStoryQueue[activeStoryIndex];
     if (!story) {
-      toast("Esta instantánea ya expiró o fue borrada");
-      render();
+      document.getElementById("storyViewModal").close();
       return;
     }
-    activeViewingStoryId = story.id;
     const author = getProfile(story.authorId);
-    document.getElementById("storyViewTitle").textContent = `Instantánea de ${author ? author.name : "Usuario"}`;
-    document.getElementById("storyViewMeta").textContent = `Expira en ${formatStoryRemaining(story.createdAtMs)}`;
+    const barsEl = document.getElementById("storyProgressBars");
+    barsEl.innerHTML = activeStoryQueue
+      .map((_, i) => `<div class="story-progress-seg ${i < activeStoryIndex ? "is-done" : i === activeStoryIndex ? "is-active" : ""}"></div>`)
+      .join("");
+
+    document.getElementById("storyViewDot").style.background = author ? author.accent : "#ffffff";
+    document.getElementById("storyViewTitle").textContent = author ? author.name : "Instantánea";
+    document.getElementById("storyViewMeta").textContent = `${activeStoryIndex + 1}/${activeStoryQueue.length} · Expira en ${formatStoryRemaining(story.createdAtMs)}`;
     document.getElementById("storyViewImg").src = story.imageData;
+
     const capEl = document.getElementById("storyViewCaption");
     capEl.textContent = story.caption || "";
     capEl.hidden = !story.caption;
+
+    document.getElementById("storyPrevHint").hidden = activeStoryIndex === 0;
+    document.getElementById("storyNextHint").hidden = activeStoryQueue.length <= 1 && activeStoryIndex === 0;
 
     const dlBtn = document.getElementById("downloadStoryBtn");
     dlBtn.href = story.imageData;
@@ -1767,6 +1837,19 @@
 
     const canDelete = state.selectedProfile === story.authorId;
     document.getElementById("deleteStoryBtn").hidden = !canDelete;
+  };
+
+  const openAuthorStoriesModal = (authorId) => {
+    const active = pruneExpiredStories(state.data.stories);
+    const queue = active.filter((s) => s.authorId === authorId);
+    if (!queue.length) {
+      toast("No hay instantáneas activas");
+      render();
+      return;
+    }
+    activeStoryQueue = queue;
+    activeStoryIndex = 0;
+    renderCurrentStoryFrame();
     document.getElementById("storyViewModal").showModal();
   };
 
@@ -1995,9 +2078,9 @@
         if (act === "new-story") openStoryUploadModal();
         return;
       }
-      const viewStoryBtn = e.target.closest("[data-view-story]");
-      if (viewStoryBtn) {
-        openStoryViewModal(viewStoryBtn.getAttribute("data-view-story"));
+      const viewAuthorBtn = e.target.closest("[data-view-author-stories]");
+      if (viewAuthorBtn) {
+        openAuthorStoriesModal(viewAuthorBtn.getAttribute("data-view-author-stories"));
         return;
       }
       const lovePresetBtn = e.target.closest("[data-love-preset]");
@@ -2220,6 +2303,7 @@
         createdAtMs: Date.now(),
       };
       state.data.stories.push(newStory);
+      recordStreakUpload(newStory.authorId);
       pendingStoryDataUrl = "";
       saveData();
       uploadStoryToDrive(newStory);
@@ -2227,15 +2311,38 @@
       render();
     });
 
+    document.getElementById("storyViewerStage").addEventListener("click", (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      if (clickX < rect.width * 0.35) {
+        if (activeStoryIndex > 0) {
+          activeStoryIndex -= 1;
+          renderCurrentStoryFrame();
+        }
+      } else {
+        if (activeStoryIndex < activeStoryQueue.length - 1) {
+          activeStoryIndex += 1;
+          renderCurrentStoryFrame();
+        } else {
+          document.getElementById("storyViewModal").close();
+        }
+      }
+    });
+
     document.getElementById("deleteStoryBtn").addEventListener("click", () => {
-      if (!activeViewingStoryId) return;
-      const story = (state.data.stories || []).find((s) => s.id === activeViewingStoryId);
-      if (!story || state.selectedProfile !== story.authorId) return;
+      const current = activeStoryQueue[activeStoryIndex];
+      if (!current) return;
+      if (state.selectedProfile !== current.authorId) return;
       if (!confirm("¿Borrar esta instantánea?")) return;
-      state.data.stories = (state.data.stories || []).filter((s) => s.id !== activeViewingStoryId);
-      activeViewingStoryId = null;
+      state.data.stories = (state.data.stories || []).filter((s) => s.id !== current.id);
+      activeStoryQueue = activeStoryQueue.filter((s) => s.id !== current.id);
       saveData();
-      document.getElementById("storyViewModal").close();
+      if (!activeStoryQueue.length) {
+        document.getElementById("storyViewModal").close();
+      } else {
+        if (activeStoryIndex >= activeStoryQueue.length) activeStoryIndex = activeStoryQueue.length - 1;
+        renderCurrentStoryFrame();
+      }
       render();
     });
 

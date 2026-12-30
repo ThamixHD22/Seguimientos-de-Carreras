@@ -36,6 +36,12 @@ if (!fs.existsSync(CONFIG_PATH)) {
   process.exit(1);
 }
 
+if (process.platform === "android" || process.env.TERMUX_VERSION) {
+  exec("termux-wake-lock", (err) => {
+    if (!err) console.log("termux-wake-lock activado.");
+  });
+}
+
 const config = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
 
 let sock = null;

@@ -876,6 +876,29 @@
       reader.readAsDataURL(file);
     });
 
+  const uploadStoryToDrive = async (story) => {
+    const url = String(state.data.driveWebhookUrl || "").trim();
+    if (!url || !story || !story.imageData) return;
+    const author = getProfile(story.authorId);
+    const stamp = new Date(story.createdAtMs).toISOString().replace(/[:.]/g, "-").slice(0, 19);
+    const filename = `instantanea-${author ? author.id : "foto"}-${stamp}.jpg`;
+    try {
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          filename,
+          author: author ? author.name : story.authorId,
+          caption: story.caption || "",
+          imageData: story.imageData,
+        }),
+      });
+    } catch {
+      // No interrumpir la publicación si falla la subida a Drive
+    }
+  };
+
   const renderStoriesBar = () => {
     const active = pruneExpiredStories(state.data.stories);
     if (Array.isArray(state.data.stories) && active.length !== state.data.stories.length) {
@@ -1380,6 +1403,26 @@
           </div>
         </form>
       </article>
+      <article class="card" style="margin-bottom:18px;">
+        <div class="card-head">
+          <h2 class="card-title">Copia automática de Instantáneas en Google Drive</h2>
+          <span class="badge ${state.data.driveWebhookUrl ? "badge-aprobada" : "badge-pendiente"}">
+            ${state.data.driveWebhookUrl ? "Activado" : "Opcional"}
+          </span>
+        </div>
+        <p class="page-subtitle" style="margin-bottom:12px;">
+          Si pegás la URL de tu Google Apps Script acá abajo, cada foto que suban a <strong>Instantáneas</strong> se guarda automáticamente en tu carpeta de Google Drive (incluso después de que desaparezca a las 24 hs).
+        </p>
+        <form id="driveBackupForm">
+          <div class="field">
+            <label for="driveWebhookUrl">URL del Web App de Google Apps Script</label>
+            <input type="url" id="driveWebhookUrl" value="${esc(state.data.driveWebhookUrl || "")}" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="action-row">
+            <button type="submit" class="btn btn-primary">Guardar enlace de Drive</button>
+          </div>
+        </form>
+      </article>
       <article class="card">
         <div class="card-head">
           <h2 class="card-title">Respaldo y publicación en GitHub Pages</h2>
@@ -1451,6 +1494,13 @@
         saveData();
         render();
       });
+    });
+
+    document.getElementById("driveBackupForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.data.driveWebhookUrl = document.getElementById("driveWebhookUrl").value.trim();
+      saveData();
+      render();
     });
 
     document.getElementById("exportJsonBtn").addEventListener("click", () => {
@@ -2162,15 +2212,17 @@
       e.preventDefault();
       if (!pendingStoryDataUrl) return;
       state.data.stories = pruneExpiredStories(state.data.stories);
-      state.data.stories.push({
+      const newStory = {
         id: uid("st"),
         authorId: document.getElementById("storyAuthorId").value,
         imageData: pendingStoryDataUrl,
         caption: document.getElementById("storyCaption").value.trim(),
         createdAtMs: Date.now(),
-      });
+      };
+      state.data.stories.push(newStory);
       pendingStoryDataUrl = "";
       saveData();
+      uploadStoryToDrive(newStory);
       document.getElementById("storyUploadModal").close();
       render();
     });

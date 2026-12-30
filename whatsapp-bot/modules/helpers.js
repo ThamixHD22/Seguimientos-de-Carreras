@@ -169,11 +169,14 @@ const createSender = ({ getSock, isReady, config, configPath }) => {
     return false;
   };
 
+  const isBotSent = (id) => Boolean(id && botSentIds.has(id));
+
   return {
     resolveJid,
     sendText,
     sendToProfile,
     isAuthorizedMessage,
+    isBotSent,
   };
 };
 

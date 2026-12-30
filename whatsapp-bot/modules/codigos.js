@@ -6,6 +6,7 @@ const CODE_REGEX = /\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Z])(?=[A-Za-z0-9]*[a-z
 
 const createCodigosModule = ({ sender, statePath }) => {
   const recentCodes = new Map(); // code -> timestamp
+  let lastCode = null;
 
   const loadState = () => {
     if (fs.existsSync(statePath)) {
@@ -40,11 +41,8 @@ const createCodigosModule = ({ sender, statePath }) => {
     // Solo escucha grupos (@g.us) y canales (@newsletter)
     if (!remote.endsWith("@g.us") && !remote.endsWith("@newsletter")) return;
 
-    // Evitar bucles con mensajes propios del bot
-    if (msg.key.fromMe) return;
-
-    const state = loadState();
-    if (!state.targets.length) return;
+    // Evitar bucles solo con mensajes enviados por el propio bot
+    if (sender.isBotSent && sender.isBotSent(msg.key.id)) return;
 
     const text = extractMessageText(msg);
     if (!text) return;
@@ -53,10 +51,17 @@ const createCodigosModule = ({ sender, statePath }) => {
     if (!matches || !matches.length) return;
 
     cleanupRecent();
+    const state = loadState();
 
     for (const code of matches) {
       if (recentCodes.has(code)) continue;
       recentCodes.set(code, Date.now());
+      lastCode = code;
+
+      if (!state.targets.length) {
+        console.log(`[Códigos] Detectado ${code} en ${remote} (sin destinos !contraseña activos aún).`);
+        continue;
+      }
 
       for (const targetJid of state.targets) {
         await sender.sendText(targetJid, code);
@@ -106,6 +111,10 @@ const createCodigosModule = ({ sender, statePath }) => {
       jid,
       "🔑 *Códigos activados* en este chat. Apenas detecte una contraseña en algún grupo/canal, la mando acá x2."
     );
+    if (lastCode) {
+      await sender.sendText(jid, lastCode);
+      await sender.sendText(jid, lastCode);
+    }
     return true;
   };
 

@@ -13,13 +13,11 @@ const {
 
 const {
   extractMessageText,
-  extractDocumentMessage,
   createSender,
 } = require("./modules/helpers");
 const { createSeguimientosModule } = require("./modules/seguimientos");
 const { createRecordatoriosModule } = require("./modules/recordatorios");
 const { createStockCasaModule } = require("./modules/stockCasa");
-const { createImpresoraModule } = require("./modules/impresora");
 const { createCodigosModule } = require("./modules/codigos");
 const { createTelefonoModule } = require("./modules/telefono");
 
@@ -27,7 +25,6 @@ const CONFIG_PATH = path.join(__dirname, "config.json");
 const STATE_PATH = path.join(__dirname, "sent_state.json");
 const REMINDERS_PATH = path.join(__dirname, "reminders.json");
 const CODIGOS_STATE_PATH = path.join(__dirname, "codigos_state.json");
-const TMP_PRINTS_DIR = path.join(__dirname, "tmp_prints");
 const AUTH_DIR = path.join(__dirname, "auth_info");
 const QR_PNG_PATH = path.join(__dirname, "qr.png");
 const QR_HTML_PATH = path.join(__dirname, "qr.html");
@@ -58,7 +55,6 @@ const sender = createSender({ getSock, isReady, config, configPath: CONFIG_PATH 
 const seguimientos = createSeguimientosModule({ config, sender, isReady, statePath: STATE_PATH });
 const recordatorios = createRecordatoriosModule({ sender, isReady, remindersPath: REMINDERS_PATH });
 const stockCasa = createStockCasaModule({ config, sender });
-const impresora = createImpresoraModule({ config, sender, getSock, tmpDir: TMP_PRINTS_DIR });
 const codigos = createCodigosModule({ sender, statePath: CODIGOS_STATE_PATH });
 const telefono = createTelefonoModule({ sender });
 
@@ -70,10 +66,7 @@ const HELP_MENU = [
   "• `!compras` / `!faltantes` — Ver qué falta comprar en StockCasa",
   "• `!stock <producto>` — Buscar un producto en StockCasa",
   "• `!contraseña` — Activar/desactivar reenvío de códigos en este chat",
-  "• `!impresora` — Ver estado de la HP 410",
-  "• `!bateria` — Ver batería del teléfono",
   "• `!decir <texto>` — Hace hablar al teléfono",
-  "• *Enviar PDF, Word (.doc/.docx) o Excel (.xls/.xlsx)* — Lo imprime directo en la HP 410",
 ].join("\n");
 
 const handleIncomingMessage = async (msg) => {
@@ -83,12 +76,6 @@ const handleIncomingMessage = async (msg) => {
 
   const jid = msg.key.remoteJid;
   const text = extractMessageText(msg).trim();
-  const docMsg = extractDocumentMessage(msg);
-
-  if (docMsg) {
-    const handledPdf = await impresora.handlePdfMessage(jid, msg, docMsg, text);
-    if (handledPdf) return;
-  }
 
   if (!text) return;
 
@@ -105,8 +92,7 @@ const handleIncomingMessage = async (msg) => {
   if (await recordatorios.handleCommand(jid, text)) return;
   if (await stockCasa.handleCommand(jid, text)) return;
   if (await codigos.handleCommand(jid, text)) return;
-  if (await telefono.handleCommand(jid, text)) return;
-  await impresora.handleCommand(jid, text);
+  await telefono.handleCommand(jid, text);
 };
 
 const scheduleReconnect = (delayMs = 5000) => {

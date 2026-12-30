@@ -21,26 +21,6 @@ const createTelefonoModule = ({ sender }) => {
     const trimmed = text.trim();
     const lower = trimmed.toLowerCase();
 
-    if (lower === "!bateria" || lower === "!batería") {
-      try {
-        const out = await runCmd("termux-battery-status");
-        const info = JSON.parse(out);
-        const estado =
-          info.status === "CHARGING"
-            ? "Cargando ⚡"
-            : info.status === "FULL"
-              ? "Completa ✅"
-              : "Descargando 🔋";
-        await sender.sendText(
-          jid,
-          `🔋 *Batería del teléfono:*\n• Nivel: *${info.percentage}%*\n• Estado: ${estado}\n• Temp: ${info.temperature ?? "?"}°C`
-        );
-      } catch (err) {
-        await sender.sendText(jid, `❌ ${err.message}`);
-      }
-      return true;
-    }
-
     if (lower.startsWith("!decir ")) {
       const phrase = trimmed.slice(7).trim();
       if (!phrase) return true;

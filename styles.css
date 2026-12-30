@@ -60,55 +60,41 @@ html[data-theme="dark"] {
   --shadow-md: 0 18px 44px rgba(0, 0, 0, 0.48);
 }
 
-/* Flor: tema rosa suave y femenino en modo oscuro */
-html[data-theme="dark"][data-profile-theme="flor"] {
-  --bg: #181016;
-  --surface: #231720;
-  --surface-subtle: #2e1e29;
-  --border: #432b3c;
-  --border-strong: #5c3a52;
-  --text: #fdf2f7;
-  --text-muted: #d6b1c5;
-  --text-soft: #a68095;
-
-  --accent: #f07aaa;
-  --accent-soft: rgba(240, 122, 170, 0.17);
-  --accent-contrast: #240f1a;
-
-  --ok: #6fd1a6;
-  --ok-soft: rgba(111, 209, 166, 0.14);
-  --warn: #f0b878;
-  --warn-soft: rgba(240, 184, 120, 0.15);
-  --info: #e89bc6;
-  --info-soft: rgba(232, 155, 198, 0.16);
-  --neutral-soft: #31202c;
-
-  --ambient: radial-gradient(980px 360px at 50% -150px, rgba(240, 122, 170, 0.18), transparent 70%);
-}
-
-/* Flor: versión clara rosada */
+/* Flor: fondo blanco limpio con verde oscuro (independiente del tema global) */
+html[data-theme="dark"][data-profile-theme="flor"],
 html[data-theme="light"][data-profile-theme="flor"] {
-  --bg: #fdf5f8;
+  --bg: #f6f9f7;
   --surface: #ffffff;
-  --surface-subtle: #f8e8ef;
-  --border: #efd3e0;
-  --border-strong: #e2b9cc;
-  --text: #311926;
-  --text-muted: #7b4e65;
-  --text-soft: #a1748b;
+  --surface-subtle: #edf3ef;
+  --border: #d7e2dc;
+  --border-strong: #b8ccc1;
+  --text: #12261e;
+  --text-muted: #425e52;
+  --text-soft: #688276;
 
-  --accent: #d44d85;
-  --accent-soft: #fbe6ef;
+  --accent: #1b4332;
+  --accent-soft: #e6f0ea;
   --accent-contrast: #ffffff;
 
-  --neutral-soft: #f6e6ee;
-  --ambient: radial-gradient(980px 320px at 50% -140px, rgba(212, 77, 133, 0.10), transparent 70%);
+  --ok: #1b5e3d;
+  --ok-soft: #e3f2ea;
+  --warn: #8c5a10;
+  --warn-soft: #faf1df;
+  --info: #22544b;
+  --info-soft: #e5f0ed;
+  --danger: #a6342c;
+  --danger-soft: #fae8e6;
+  --neutral-soft: #ecf2ee;
+
+  --ambient: radial-gradient(960px 300px at 50% -140px, rgba(27, 67, 50, 0.08), transparent 70%);
+  --shadow-sm: 0 1px 2px rgba(18, 38, 30, 0.06);
+  --shadow-md: 0 14px 36px rgba(18, 38, 30, 0.12);
 }
 
 /* Vista Juntos: equilibrio sutil entre los dos colores */
 html[data-theme="dark"][data-profile-theme="juntos"] {
   --ambient: radial-gradient(520px 260px at 25% -120px, rgba(43, 165, 168, 0.11), transparent 70%),
-             radial-gradient(520px 260px at 75% -120px, rgba(240, 122, 170, 0.12), transparent 70%);
+             radial-gradient(520px 260px at 75% -120px, rgba(45, 138, 97, 0.14), transparent 70%);
   --accent-contrast: #ffffff;
 }
 

@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "nuestras_carreras_v2";
+  const STORAGE_KEY = "nuestras_carreras_v3";
   const THEME_KEY = "nuestras_carreras_theme_v2";
 
   const STATUS_LABELS = {
@@ -80,7 +80,7 @@
         career: "Tec. Sup. en Higiene y Seguridad en el Trabajo",
         university: "ISFT \"Islas Malvinas\" · UOCRA · Corrientes",
         planYear: "Oficial",
-        accent: "#EC79A7",
+        accent: "#1B4332",
         passGrade: 4,
         unitLabel: "",
         extraRequirement: "Orientación en la Industria de la Construcción",
@@ -227,8 +227,8 @@
       const isFlor = p?.theme === "flor" || p?.id === "flor";
       root.setAttribute("data-profile-theme", isFlor ? "flor" : "gustavo");
       if (isFlor) {
-        root.style.setProperty("--accent", isLight ? "#d44d85" : (p.accent || "#f07aaa"));
-        root.style.setProperty("--accent-contrast", isLight ? "#ffffff" : "#240f1a");
+        root.style.setProperty("--accent", p.accent || "#1b4332");
+        root.style.setProperty("--accent-contrast", "#ffffff");
       } else {
         root.style.setProperty("--accent", p?.accent || (isLight ? "#1e7f82" : "#2ba5a8"));
         root.style.setProperty("--accent-contrast", isLight ? "#ffffff" : "#0d1d1e");

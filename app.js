@@ -296,8 +296,29 @@
     }
   };
 
+  const normalizeStateData = (raw) => {
+    if (!raw || !Array.isArray(raw.profiles)) return null;
+    return {
+      ...raw,
+      exams: Array.isArray(raw.exams) ? raw.exams : [],
+      profiles: raw.profiles.map((p) => ({
+        ...p,
+        subjects: Array.isArray(p.subjects)
+          ? p.subjects.map((s) => ({
+              ...s,
+              grade: s.grade === undefined ? null : s.grade,
+              attempts: Array.isArray(s.attempts) ? s.attempts : [],
+              correlativas: Array.isArray(s.correlativas) ? s.correlativas : [],
+              note: s.note || "",
+            }))
+          : [],
+      })),
+    };
+  };
+
   const applyRemotePayload = (remotePayload, notify = false) => {
-    if (!remotePayload || !remotePayload.data || !Array.isArray(remotePayload.data.profiles) || !Array.isArray(remotePayload.data.exams)) {
+    const normalized = normalizeStateData(remotePayload && remotePayload.data);
+    if (!normalized) {
       return false;
     }
     if (remotePayload.clientId === CLIENT_ID && remotePayload.updatedAtMs === syncState.lastPushedAt) {
@@ -306,7 +327,7 @@
     if (syncState.lastAppliedAt && remotePayload.updatedAtMs && remotePayload.updatedAtMs < syncState.lastAppliedAt) {
       return false;
     }
-    state.data = remotePayload.data;
+    state.data = normalized;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
     state.lastSaved = new Date();
     syncState.lastAppliedAt = remotePayload.updatedAtMs || Date.now();
@@ -1590,6 +1611,7 @@
     state.selectedProfile = state.data.profiles[0].id;
     bindGlobalEvents();
     render();
+    await pullFromRemote(false);
     connectSync();
   };
 

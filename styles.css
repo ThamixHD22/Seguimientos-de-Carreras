@@ -60,17 +60,17 @@ html[data-theme="dark"] {
   --shadow-md: 0 18px 44px rgba(0, 0, 0, 0.48);
 }
 
-/* Flor: fondo blanco limpio con verde oscuro (independiente del tema global) */
+/* Flor: fondo rosita cremita suave con acento verde oscuro (independiente del tema global) */
 html[data-theme="dark"][data-profile-theme="flor"],
 html[data-theme="light"][data-profile-theme="flor"] {
-  --bg: #f6f9f7;
-  --surface: #ffffff;
-  --surface-subtle: #edf3ef;
-  --border: #d7e2dc;
-  --border-strong: #b8ccc1;
-  --text: #12261e;
-  --text-muted: #425e52;
-  --text-soft: #688276;
+  --bg: #fdf0f4;
+  --surface: #fff9fb;
+  --surface-subtle: #f8e4ec;
+  --border: #eccfd9;
+  --border-strong: #ddb5c4;
+  --text: #251a1f;
+  --text-muted: #614953;
+  --text-soft: #856b75;
 
   --accent: #1b4332;
   --accent-soft: #e6f0ea;
@@ -84,11 +84,11 @@ html[data-theme="light"][data-profile-theme="flor"] {
   --info-soft: #e5f0ed;
   --danger: #a6342c;
   --danger-soft: #fae8e6;
-  --neutral-soft: #ecf2ee;
+  --neutral-soft: #f5e2e9;
 
-  --ambient: radial-gradient(960px 300px at 50% -140px, rgba(27, 67, 50, 0.08), transparent 70%);
-  --shadow-sm: 0 1px 2px rgba(18, 38, 30, 0.06);
-  --shadow-md: 0 14px 36px rgba(18, 38, 30, 0.12);
+  --ambient: radial-gradient(960px 320px at 50% -140px, rgba(224, 122, 162, 0.16), transparent 70%);
+  --shadow-sm: 0 1px 2px rgba(68, 28, 44, 0.06);
+  --shadow-md: 0 14px 36px rgba(68, 28, 44, 0.12);
 }
 
 /* Vista Juntos: equilibrio sutil entre los dos colores */
@@ -248,6 +248,142 @@ body {
 
 .sync-steps li + li {
   margin-top: 4px;
+}
+
+/* Recordatorios y Horarios */
+.split-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+}
+
+.reminder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reminder-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  transition: border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.reminder-item:hover {
+  border-color: var(--border-strong);
+}
+
+.reminder-item.is-done {
+  opacity: 0.62;
+}
+
+.reminder-item.is-done .reminder-title {
+  text-decoration: line-through;
+}
+
+.reminder-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.reminder-check {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.reminder-title {
+  font-weight: 600;
+  font-size: 0.94rem;
+  word-break: break-word;
+}
+
+.reminder-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.reminder-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.schedule-day-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.schedule-day-title {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.schedule-slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.schedule-slot {
+  padding: 10px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.schedule-time {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.schedule-subject {
+  font-weight: 600;
+  font-size: 0.88rem;
+  margin-top: 2px;
+}
+
+.schedule-loc {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 2px;
 }
 
 .profile-switcher {

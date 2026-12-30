@@ -121,6 +121,17 @@
       },
     ],
     exams: [],
+    reminders: [],
+    schedules: [],
+  };
+
+  const DAYS_ES = {
+    1: "Lunes",
+    2: "Martes",
+    3: "Miércoles",
+    4: "Jueves",
+    5: "Viernes",
+    6: "Sábado",
   };
 
   let state = {
@@ -130,6 +141,7 @@
     planSearch: "",
     planFilter: "todas",
     examFilter: "proximas",
+    reminderFilter: "pendientes",
     lastSaved: null,
   };
 
@@ -297,6 +309,8 @@
     return {
       ...raw,
       exams: Array.isArray(raw.exams) ? raw.exams : [],
+      reminders: Array.isArray(raw.reminders) ? raw.reminders : [],
+      schedules: Array.isArray(raw.schedules) ? raw.schedules : [],
       profiles: raw.profiles.map((p) => ({
         ...p,
         subjects: Array.isArray(p.subjects)
@@ -728,6 +742,14 @@
       title = isTogether ? "Mesas de examen (ambos)" : `Mesas de ${profile.name}`;
       subtitle = "Llamados, cierre de inscripción, alertas y carga de notas.";
       actions = `<button type="button" class="btn btn-primary" data-action="new-exam">+ Agendar mesa</button>`;
+    } else if (state.activeView === "recordatorios") {
+      title = isTogether ? "Recordatorios (por separado)" : `Recordatorios de ${profile.name}`;
+      subtitle = "Pendientes, entregas, trámites y avisos de cada uno.";
+      actions = `<button type="button" class="btn btn-primary" data-action="new-reminder">+ Nuevo recordatorio</button>`;
+    } else if (state.activeView === "horarios") {
+      title = isTogether ? "Horarios de cursada" : `Horarios de ${profile.name}`;
+      subtitle = "Grilla semanal de materias, días, horarios y aulas.";
+      actions = `<button type="button" class="btn btn-primary" data-action="new-schedule">+ Agregar horario</button>`;
     } else {
       title = "Respaldo y ajustes";
       subtitle = "Editá los datos de cada perfil o descargá una copia JSON para subir a GitHub.";
@@ -1351,8 +1373,226 @@
     if (state.activeView === "resumen") renderResumen();
     else if (state.activeView === "plan") renderPlan();
     else if (state.activeView === "mesas") renderMesas();
+    else if (state.activeView === "recordatorios") renderRecordatorios();
+    else if (state.activeView === "horarios") renderHorarios();
     else renderAjustes();
     updateSavedLabel();
+  };
+
+  const renderReminderListHtml = (profile, items) => {
+    if (!items.length) {
+      return `<div class="empty-state" style="padding:18px;">No hay recordatorios para mostrar.</div>`;
+    }
+    const sorted = [...items].sort((a, b) => {
+      if (Boolean(a.done) !== Boolean(b.done)) return a.done ? 1 : -1;
+      if (a.priority !== b.priority) return a.priority === "alta" ? -1 : 1;
+      if (a.date && b.date) return a.date.localeCompare(b.date);
+      if (a.date) return -1;
+      if (b.date) return 1;
+      return 0;
+    });
+    return `
+      <div class="reminder-list">
+        ${sorted
+          .map((r) => {
+            const dLeft = r.date ? daysUntil(r.date) : null;
+            const dateBadge = r.date
+              ? `<span class="badge ${dLeft !== null && dLeft <= 2 && !r.done ? "badge-alert" : "badge-pendiente"}">${formatShortDate(r.date)}${dLeft !== null && !r.done ? ` · ${formatCountdown(dLeft)}` : ""}</span>`
+              : "";
+            const prioBadge = r.priority === "alta" && !r.done ? `<span class="badge badge-regular">Importante</span>` : "";
+            return `
+              <div class="reminder-item ${r.done ? "is-done" : ""}">
+                <label class="reminder-main">
+                  <input type="checkbox" class="reminder-check" data-toggle-reminder="${esc(r.id)}" ${r.done ? "checked" : ""} />
+                  <div>
+                    <div class="reminder-title">${esc(r.title)}</div>
+                    ${r.notes ? `<div class="schedule-loc">${esc(r.notes)}</div>` : ""}
+                    ${dateBadge || prioBadge ? `<div class="reminder-meta">${prioBadge}${dateBadge}</div>` : ""}
+                  </div>
+                </label>
+                <div class="reminder-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-edit-reminder="${esc(r.id)}">Editar</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+  };
+
+  const renderRecordatorios = () => {
+    const container = document.getElementById("viewContainer");
+    const all = Array.isArray(state.data.reminders) ? state.data.reminders : [];
+    const filterFn = (r) => {
+      if (state.reminderFilter === "pendientes") return !r.done;
+      if (state.reminderFilter === "completados") return Boolean(r.done);
+      return true;
+    };
+
+    const toolbar = `
+      <div class="toolbar">
+        <div class="pill-group">
+          <button type="button" class="pill ${state.reminderFilter === "pendientes" ? "is-active" : ""}" data-rem-filter="pendientes">Pendientes</button>
+          <button type="button" class="pill ${state.reminderFilter === "completados" ? "is-active" : ""}" data-rem-filter="completados">Completados</button>
+          <button type="button" class="pill ${state.reminderFilter === "todos" ? "is-active" : ""}" data-rem-filter="todos">Todos</button>
+        </div>
+      </div>
+    `;
+
+    if (state.selectedProfile === "juntos") {
+      const cards = state.data.profiles
+        .map((p) => {
+          const items = all.filter((r) => r.profileId === p.id && filterFn(r));
+          const pendingCount = all.filter((r) => r.profileId === p.id && !r.done).length;
+          return `
+            <article class="card">
+              <div class="card-head">
+                <h2 class="card-title" style="color:${esc(p.accent)}">${esc(p.name)}</h2>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="new-reminder" data-profile-id="${esc(p.id)}">+ Agregar (${pendingCount})</button>
+              </div>
+              ${renderReminderListHtml(p, items)}
+            </article>
+          `;
+        })
+        .join("");
+      container.innerHTML = `${toolbar}<div class="split-profile-grid">${cards}</div>`;
+      return;
+    }
+
+    const profile = getProfile(state.selectedProfile);
+    const items = all.filter((r) => r.profileId === profile.id && filterFn(r));
+    container.innerHTML = `
+      ${toolbar}
+      <article class="card">
+        ${renderReminderListHtml(profile, items)}
+      </article>
+    `;
+  };
+
+  const renderScheduleProfileHtml = (profile, slots) => {
+    if (!slots.length) {
+      return `<div class="empty-state">Todavía no hay horarios cargados para ${esc(profile.name)}. Tocá <strong>+ Agregar horario</strong> para armar la semana.</div>`;
+    }
+    const dayCards = Object.entries(DAYS_ES)
+      .map(([dayNum, dayName]) => {
+        const daySlots = slots
+          .filter((s) => Number(s.day) === Number(dayNum))
+          .sort((a, b) => String(a.startTime || "").localeCompare(String(b.startTime || "")));
+        if (!daySlots.length) return "";
+        return `
+          <div class="schedule-day-card">
+            <h3 class="schedule-day-title">
+              <span>${esc(dayName)}</span>
+              <span class="badge badge-pendiente">${daySlots.length}</span>
+            </h3>
+            <div class="schedule-slot-list">
+              ${daySlots
+                .map(
+                  (s) => `
+                <div class="schedule-slot">
+                  <div>
+                    <div class="schedule-time">${esc(s.startTime)} – ${esc(s.endTime)}</div>
+                    <div class="schedule-subject">${esc(s.subjectName)}</div>
+                    ${s.location ? `<div class="schedule-loc">${esc(s.location)}</div>` : ""}
+                    ${s.notes ? `<div class="schedule-loc">${esc(s.notes)}</div>` : ""}
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" data-edit-schedule="${esc(s.id)}">Editar</button>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+          </div>
+        `;
+      })
+      .filter(Boolean)
+      .join("");
+    return `<div class="schedule-grid">${dayCards}</div>`;
+  };
+
+  const renderHorarios = () => {
+    const container = document.getElementById("viewContainer");
+    const all = Array.isArray(state.data.schedules) ? state.data.schedules : [];
+
+    if (state.selectedProfile === "juntos") {
+      const sections = state.data.profiles
+        .map((p) => {
+          const slots = all.filter((s) => s.profileId === p.id);
+          return `
+            <article class="card" style="margin-bottom:18px;">
+              <div class="card-head">
+                <h2 class="card-title" style="color:${esc(p.accent)}">Horarios de ${esc(p.name)}</h2>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="new-schedule" data-profile-id="${esc(p.id)}">+ Agregar horario</button>
+              </div>
+              ${renderScheduleProfileHtml(p, slots)}
+            </article>
+          `;
+        })
+        .join("");
+      container.innerHTML = sections;
+      return;
+    }
+
+    const profile = getProfile(state.selectedProfile);
+    const slots = all.filter((s) => s.profileId === profile.id);
+    container.innerHTML = renderScheduleProfileHtml(profile, slots);
+  };
+
+  const openReminderModal = (remId = null, defaultProfileId = null) => {
+    const modal = document.getElementById("reminderModal");
+    const list = Array.isArray(state.data.reminders) ? state.data.reminders : [];
+    const rem = remId ? list.find((r) => r.id === remId) : null;
+    const isEdit = Boolean(rem);
+
+    const profSelect = document.getElementById("remProfileId");
+    profSelect.innerHTML = state.data.profiles.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+    const activePid = rem
+      ? rem.profileId
+      : defaultProfileId || (state.selectedProfile === "juntos" ? state.data.profiles[0].id : state.selectedProfile);
+    profSelect.value = activePid;
+
+    document.getElementById("reminderModalTitle").textContent = isEdit ? "Editar recordatorio" : "Nuevo recordatorio";
+    document.getElementById("remId").value = rem ? rem.id : "";
+    document.getElementById("remTitle").value = rem ? rem.title : "";
+    document.getElementById("remDate").value = rem ? rem.date || "" : "";
+    document.getElementById("remPriority").value = rem ? rem.priority || "normal" : "normal";
+    document.getElementById("remNotes").value = rem ? rem.notes || "" : "";
+    document.getElementById("deleteReminderBtn").hidden = !isEdit;
+    modal.showModal();
+  };
+
+  const populateScheduleSubjects = (profileId) => {
+    const profile = getProfile(profileId);
+    const dl = document.getElementById("schSubjectsList");
+    if (!dl || !profile) return;
+    dl.innerHTML = profile.subjects.map((s) => `<option value="${esc(s.name)}"></option>`).join("");
+  };
+
+  const openScheduleModal = (schId = null, defaultProfileId = null) => {
+    const modal = document.getElementById("scheduleModal");
+    const list = Array.isArray(state.data.schedules) ? state.data.schedules : [];
+    const sch = schId ? list.find((s) => s.id === schId) : null;
+    const isEdit = Boolean(sch);
+
+    const profSelect = document.getElementById("schProfileId");
+    profSelect.innerHTML = state.data.profiles.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+    const activePid = sch
+      ? sch.profileId
+      : defaultProfileId || (state.selectedProfile === "juntos" ? state.data.profiles[0].id : state.selectedProfile);
+    profSelect.value = activePid;
+    populateScheduleSubjects(activePid);
+
+    document.getElementById("scheduleModalTitle").textContent = isEdit ? "Editar horario" : "Nuevo horario";
+    document.getElementById("schId").value = sch ? sch.id : "";
+    document.getElementById("schDay").value = sch ? String(sch.day) : "1";
+    document.getElementById("schSubjectName").value = sch ? sch.subjectName : "";
+    document.getElementById("schStart").value = sch ? sch.startTime : "18:00";
+    document.getElementById("schEnd").value = sch ? sch.endTime : "20:00";
+    document.getElementById("schLocation").value = sch ? sch.location || "" : "";
+    document.getElementById("schNotes").value = sch ? sch.notes || "" : "";
+    document.getElementById("deleteScheduleBtn").hidden = !isEdit;
+    modal.showModal();
   };
 
   const openSubjectModal = (subjectId = null) => {
@@ -1481,11 +1721,20 @@
         renderMesas();
         return;
       }
+      const remFilter = e.target.closest("[data-rem-filter]");
+      if (remFilter) {
+        state.reminderFilter = remFilter.getAttribute("data-rem-filter");
+        renderRecordatorios();
+        return;
+      }
       const actionBtn = e.target.closest("[data-action]");
       if (actionBtn) {
         const act = actionBtn.getAttribute("data-action");
+        const pid = actionBtn.getAttribute("data-profile-id");
         if (act === "new-subject") openSubjectModal();
         if (act === "new-exam") openExamModal();
+        if (act === "new-reminder") openReminderModal(null, pid);
+        if (act === "new-schedule") openScheduleModal(null, pid);
         return;
       }
       const editSubBtn = e.target.closest("[data-edit-subject]");
@@ -1498,6 +1747,16 @@
         openExamModal(editExamBtn.getAttribute("data-edit-exam"));
         return;
       }
+      const editRemBtn = e.target.closest("[data-edit-reminder]");
+      if (editRemBtn) {
+        openReminderModal(editRemBtn.getAttribute("data-edit-reminder"));
+        return;
+      }
+      const editSchBtn = e.target.closest("[data-edit-schedule]");
+      if (editSchBtn) {
+        openScheduleModal(editSchBtn.getAttribute("data-edit-schedule"));
+        return;
+      }
       const closeBtn = e.target.closest("[data-close-modal]");
       if (closeBtn) {
         const target = document.getElementById(closeBtn.getAttribute("data-close-modal"));
@@ -1506,6 +1765,18 @@
     });
 
     document.addEventListener("change", (e) => {
+      const remCheck = e.target.closest("[data-toggle-reminder]");
+      if (remCheck) {
+        const remId = remCheck.getAttribute("data-toggle-reminder");
+        state.data.reminders = Array.isArray(state.data.reminders) ? state.data.reminders : [];
+        const rem = state.data.reminders.find((r) => r.id === remId);
+        if (rem) {
+          rem.done = remCheck.checked;
+          saveData();
+          renderRecordatorios();
+        }
+        return;
+      }
       const statusSel = e.target.closest("[data-quick-status]");
       if (statusSel) {
         const profile = getProfile(state.selectedProfile);
@@ -1634,6 +1905,79 @@
       state.data.exams = state.data.exams.filter((ex) => ex.id !== id);
       saveData();
       document.getElementById("examModal").close();
+      render();
+    });
+
+    document.getElementById("schProfileId").addEventListener("change", (e) => {
+      populateScheduleSubjects(e.target.value);
+    });
+
+    document.getElementById("reminderForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("remId").value;
+      const payload = {
+        id: id || uid("rem"),
+        profileId: document.getElementById("remProfileId").value,
+        title: document.getElementById("remTitle").value.trim(),
+        date: document.getElementById("remDate").value || "",
+        priority: document.getElementById("remPriority").value || "normal",
+        notes: document.getElementById("remNotes").value.trim(),
+        done: false,
+      };
+      if (!payload.title) return;
+      state.data.reminders = Array.isArray(state.data.reminders) ? state.data.reminders : [];
+      const idx = state.data.reminders.findIndex((r) => r.id === payload.id);
+      if (idx >= 0) {
+        payload.done = Boolean(state.data.reminders[idx].done);
+        state.data.reminders[idx] = payload;
+      } else {
+        state.data.reminders.push(payload);
+      }
+      saveData();
+      document.getElementById("reminderModal").close();
+      render();
+    });
+
+    document.getElementById("deleteReminderBtn").addEventListener("click", () => {
+      const id = document.getElementById("remId").value;
+      if (!id) return;
+      if (!confirm("¿Eliminar este recordatorio?")) return;
+      state.data.reminders = (state.data.reminders || []).filter((r) => r.id !== id);
+      saveData();
+      document.getElementById("reminderModal").close();
+      render();
+    });
+
+    document.getElementById("scheduleForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("schId").value;
+      const payload = {
+        id: id || uid("sch"),
+        profileId: document.getElementById("schProfileId").value,
+        day: Number(document.getElementById("schDay").value) || 1,
+        subjectName: document.getElementById("schSubjectName").value.trim(),
+        startTime: document.getElementById("schStart").value || "18:00",
+        endTime: document.getElementById("schEnd").value || "20:00",
+        location: document.getElementById("schLocation").value.trim(),
+        notes: document.getElementById("schNotes").value.trim(),
+      };
+      if (!payload.subjectName) return;
+      state.data.schedules = Array.isArray(state.data.schedules) ? state.data.schedules : [];
+      const idx = state.data.schedules.findIndex((s) => s.id === payload.id);
+      if (idx >= 0) state.data.schedules[idx] = payload;
+      else state.data.schedules.push(payload);
+      saveData();
+      document.getElementById("scheduleModal").close();
+      render();
+    });
+
+    document.getElementById("deleteScheduleBtn").addEventListener("click", () => {
+      const id = document.getElementById("schId").value;
+      if (!id) return;
+      if (!confirm("¿Eliminar este horario?")) return;
+      state.data.schedules = (state.data.schedules || []).filter((s) => s.id !== id);
+      saveData();
+      document.getElementById("scheduleModal").close();
       render();
     });
 

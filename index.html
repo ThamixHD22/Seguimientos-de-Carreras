@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <header class="topbar">
@@ -44,6 +44,8 @@
         <button type="button" class="nav-tab is-active" data-view="resumen" id="tab-resumen">Resumen</button>
         <button type="button" class="nav-tab" data-view="plan" id="tab-plan">Plan de estudios</button>
         <button type="button" class="nav-tab" data-view="mesas" id="tab-mesas">Mesas de examen</button>
+        <button type="button" class="nav-tab" data-view="recordatorios" id="tab-recordatorios">Recordatorios</button>
+        <button type="button" class="nav-tab" data-view="horarios" id="tab-horarios">Horarios</button>
         <button type="button" class="nav-tab" data-view="ajustes" id="tab-ajustes">Respaldo y ajustes</button>
       </div>
     </nav>
@@ -222,8 +224,113 @@
     </form>
   </dialog>
 
+  <!-- Modal: Recordatorio -->
+  <dialog class="modal" id="reminderModal" aria-labelledby="reminderModalTitle">
+    <form class="modal-form" id="reminderForm">
+      <div class="modal-head">
+        <h2 id="reminderModalTitle">Nuevo recordatorio</h2>
+        <button type="button" class="icon-btn" data-close-modal="reminderModal" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="remId" />
+        <div class="grid-2">
+          <div class="field">
+            <label for="remProfileId">Persona</label>
+            <select id="remProfileId" required></select>
+          </div>
+          <div class="field">
+            <label for="remPriority">Prioridad</label>
+            <select id="remPriority">
+              <option value="normal">Normal</option>
+              <option value="alta">Importante</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="remTitle">Recordatorio</label>
+          <input type="text" id="remTitle" required placeholder="Ej: Imprimir guía de TP 2 / Inscribirme a mesa" />
+        </div>
+        <div class="field">
+          <label for="remDate">Fecha límite (opcional)</label>
+          <input type="date" id="remDate" />
+        </div>
+        <div class="field">
+          <label for="remNotes">Detalle (opcional)</label>
+          <textarea id="remNotes" rows="2" placeholder="Ej: Llevar carpeta o hablar con la profe..."></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger-ghost" id="deleteReminderBtn" hidden>Eliminar</button>
+        <div class="modal-foot-right">
+          <button type="button" class="btn btn-secondary" data-close-modal="reminderModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar recordatorio</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Horario -->
+  <dialog class="modal" id="scheduleModal" aria-labelledby="scheduleModalTitle">
+    <form class="modal-form" id="scheduleForm">
+      <div class="modal-head">
+        <h2 id="scheduleModalTitle">Nuevo horario</h2>
+        <button type="button" class="icon-btn" data-close-modal="scheduleModal" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="schId" />
+        <div class="grid-2">
+          <div class="field">
+            <label for="schProfileId">Persona</label>
+            <select id="schProfileId" required></select>
+          </div>
+          <div class="field">
+            <label for="schDay">Día</label>
+            <select id="schDay" required>
+              <option value="1">Lunes</option>
+              <option value="2">Martes</option>
+              <option value="3">Miércoles</option>
+              <option value="4">Jueves</option>
+              <option value="5">Viernes</option>
+              <option value="6">Sábado</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="schSubjectName">Materia o actividad</label>
+          <input type="text" id="schSubjectName" list="schSubjectsList" required placeholder="Ej: Algoritmos I o Práctica" />
+          <datalist id="schSubjectsList"></datalist>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="schStart">Hora inicio</label>
+            <input type="time" id="schStart" required value="18:00" />
+          </div>
+          <div class="field">
+            <label for="schEnd">Hora fin</label>
+            <input type="time" id="schEnd" required value="20:00" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="schLocation">Aula / Modalidad (opcional)</label>
+          <input type="text" id="schLocation" placeholder="Ej: Aula 12 · Presencial / Virtual" />
+        </div>
+        <div class="field">
+          <label for="schNotes">Notas (opcional)</label>
+          <textarea id="schNotes" rows="2" placeholder="Ej: Comisión B, teoría + práctica"></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger-ghost" id="deleteScheduleBtn" hidden>Eliminar</button>
+        <div class="modal-foot-right">
+          <button type="button" class="btn btn-secondary" data-close-modal="scheduleModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar horario</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="./app.js?v=3"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>

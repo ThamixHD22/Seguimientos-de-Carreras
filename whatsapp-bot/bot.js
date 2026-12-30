@@ -72,7 +72,7 @@ const HELP_MENU = [
   "• `!stock <producto>` — Buscar un producto en StockCasa",
   "• `!contraseña` — Activar/desactivar reenvío de códigos en este chat",
   "• `!impresora` — Ver estado de la HP 410",
-  "• `!bateria` / `!foto` / `!foto frontal` — Estado y cámara del teléfono",
+  "• `!bateria` — Ver batería del teléfono",
   "• `!decir <texto>` / `!volumen <0-15>` / `!parar` — Parlante del teléfono",
   "• *Enviar audio o nota de voz* — Lo reproduce en el teléfono",
   "• *Enviar PDF, Word (.doc/.docx) o Excel (.xls/.xlsx)* — Lo imprime directo en la HP 410",

@@ -48,27 +48,6 @@ const createTelefonoModule = ({ sender, getSock, tmpDir }) => {
       return true;
     }
 
-    if (lower === "!foto" || lower === "!foto frontal" || lower === "!foto trasera") {
-      const camId = lower.includes("frontal") ? "1" : "0";
-      ensureTmp();
-      const photoPath = path.join(tmpDir, `foto-${Date.now()}.jpg`);
-      await sender.sendText(jid, `📸 Sacando foto (${camId === "1" ? "frontal" : "trasera"})...`);
-      try {
-        await runCmd("termux-camera-photo", ["-c", camId, photoPath]);
-        const sock = getSock();
-        const imgBuf = fs.readFileSync(photoPath);
-        await sock.sendMessage(jid, {
-          image: imgBuf,
-          caption: `📸 Foto tomada (${camId === "1" ? "cámara frontal" : "cámara trasera"})`,
-        });
-      } catch (err) {
-        await sender.sendText(jid, `❌ No pude sacar la foto: ${err.message}`);
-      } finally {
-        try { if (fs.existsSync(photoPath)) fs.unlinkSync(photoPath); } catch {}
-      }
-      return true;
-    }
-
     if (lower.startsWith("!decir ")) {
       const phrase = trimmed.slice(7).trim();
       if (!phrase) return true;

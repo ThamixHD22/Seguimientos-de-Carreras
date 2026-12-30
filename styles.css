@@ -181,6 +181,75 @@ body {
   gap: 10px;
 }
 
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.sync-pill:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.sync-pill.is-connected {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 40%, var(--border));
+  background: var(--ok-soft);
+}
+
+.sync-pill.is-connected .sync-dot {
+  background: var(--ok);
+}
+
+.sync-pill.is-connecting {
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.sync-pill.is-connecting .sync-dot {
+  background: var(--warn);
+}
+
+.sync-pill.is-error {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.sync-pill.is-error .sync-dot {
+  background: var(--danger);
+}
+
+.sync-steps {
+  margin: 0 0 14px 18px;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.sync-steps li + li {
+  margin-top: 4px;
+}
+
 .profile-switcher {
   display: inline-flex;
   background: var(--surface-subtle);

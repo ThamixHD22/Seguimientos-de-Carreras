@@ -51,8 +51,8 @@ Tenés dos formas igual de fáciles:
 
 > **Tip para el celular:** abrí el link de GitHub Pages desde Chrome (Android) o Safari (iOS) y elegí **"Agregar a la pantalla de inicio"** para usarla como app.
 
-## Privacidad y próximo paso (sincronización en tiempo real)
+## Sincronización en vivo entre dispositivos (Firebase)
 
-Como GitHub Pages gratuito usa repositorios públicos, no subas información sensible (DNI, contraseñas ni datos privados).
+Desde **Respaldo y ajustes → Sincronización en vivo entre dispositivos** podés conectar una base gratuita de **Firebase Realtime Database** (solo pegando la URL de la base y un código de sala) para que todo lo que actualices en un dispositivo se vea al instante en el otro. También podés copiar un enlace de conexión directa para abrirlo en el otro celular sin configurar nada manualmente.
 
-Si más adelante quieren que ambos editen **en tiempo real desde distintos celulares** sin pasarse el JSON, el siguiente paso natural es conectar **Supabase** (plan gratis) con tablas `profiles`, `subjects`, `progress` y `exams`, login por email y *Row Level Security (RLS)*.
+> Como GitHub Pages gratuito usa repositorios públicos, no subas información sensible (DNI, contraseñas ni datos privados).

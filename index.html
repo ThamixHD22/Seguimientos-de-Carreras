@@ -23,6 +23,10 @@
 
       <div class="topbar-actions">
         <div class="profile-switcher" role="tablist" aria-label="Seleccionar perfil" id="profileSwitcher"></div>
+        <button type="button" class="sync-pill is-local" id="syncStatusBtn" title="Configurar sincronización entre dispositivos">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span id="syncStatusText">Local</span>
+        </button>
         <button type="button" class="icon-btn" id="themeToggle" aria-label="Cambiar tema claro u oscuro" title="Cambiar tema">
           <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4"></circle>
@@ -51,7 +55,7 @@
   </main>
 
   <footer class="container footer">
-    <span>UNNE · ISFT Islas Malvinas (UOCRA) · Guardado automático en este navegador</span>
+    <span>UNNE · ISFT Islas Malvinas (UOCRA) · Guardado automático</span>
     <span id="lastSavedLabel" class="mono"></span>
   </footer>
 

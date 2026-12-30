@@ -3,6 +3,12 @@
 
   const STORAGE_KEY = "nuestras_carreras_v3";
   const THEME_KEY = "nuestras_carreras_theme_v2";
+  const SYNC_KEY = "nuestras_carreras_sync_v1";
+  const DEFAULT_SYNC = {
+    dbUrl: "",
+    room: "gustavo-flor",
+  };
+  const CLIENT_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
   const STATUS_LABELS = {
     pendiente: "Pendiente",
@@ -195,7 +201,268 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
     state.lastSaved = new Date();
     updateSavedLabel();
+    schedulePush();
     if (!silent) toast("Cambios guardados");
+  };
+
+  /* -------------------- Sincronización en vivo (Firebase RTDB) -------------------- */
+  const syncState = {
+    status: "local", // local | connecting | connected | error
+    eventSource: null,
+    pushTimer: null,
+    reconnectTimer: null,
+    lastPushedAt: 0,
+    lastAppliedAt: 0,
+    hasInitialSync: false,
+  };
+
+  const normalizeDbUrl = (raw) => {
+    let url = String(raw || "").trim();
+    if (!url) return "";
+    if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+    url = url.replace(/\/+$/, "");
+    try {
+      const parsed = new URL(url);
+      return `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, "");
+    } catch {
+      return "";
+    }
+  };
+
+  const normalizeRoom = (raw) => {
+    const clean = String(raw || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    return clean || "gustavo-flor";
+  };
+
+  const getSyncConfig = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SYNC_KEY) || "null");
+      if (saved && saved.dbUrl) {
+        return {
+          dbUrl: normalizeDbUrl(saved.dbUrl),
+          room: normalizeRoom(saved.room || DEFAULT_SYNC.room),
+        };
+      }
+    } catch {
+      // Ignore malformed sync config
+    }
+    return {
+      dbUrl: normalizeDbUrl(DEFAULT_SYNC.dbUrl),
+      room: normalizeRoom(DEFAULT_SYNC.room),
+    };
+  };
+
+  const saveSyncConfig = (cfg) => {
+    const normalized = {
+      dbUrl: normalizeDbUrl(cfg.dbUrl),
+      room: normalizeRoom(cfg.room),
+    };
+    if (!normalized.dbUrl) {
+      localStorage.removeItem(SYNC_KEY);
+    } else {
+      localStorage.setItem(SYNC_KEY, JSON.stringify(normalized));
+    }
+    return normalized;
+  };
+
+  const getSyncEndpoint = () => {
+    const cfg = getSyncConfig();
+    if (!cfg.dbUrl) return "";
+    return `${cfg.dbUrl}/salas/${encodeURIComponent(cfg.room)}.json`;
+  };
+
+  const updateSyncBadge = (status = syncState.status) => {
+    syncState.status = status;
+    const btn = document.getElementById("syncStatusBtn");
+    const txt = document.getElementById("syncStatusText");
+    if (!btn || !txt) return;
+    btn.classList.remove("is-local", "is-connecting", "is-connected", "is-error");
+    if (status === "connected") {
+      btn.classList.add("is-connected");
+      txt.textContent = "En vivo";
+    } else if (status === "connecting") {
+      btn.classList.add("is-connecting");
+      txt.textContent = "Conectando...";
+    } else if (status === "error") {
+      btn.classList.add("is-error");
+      txt.textContent = "Sin conexión";
+    } else {
+      btn.classList.add("is-local");
+      txt.textContent = "Local";
+    }
+  };
+
+  const applyRemotePayload = (remotePayload, notify = false) => {
+    if (!remotePayload || !remotePayload.data || !Array.isArray(remotePayload.data.profiles) || !Array.isArray(remotePayload.data.exams)) {
+      return false;
+    }
+    if (remotePayload.clientId === CLIENT_ID && remotePayload.updatedAtMs === syncState.lastPushedAt) {
+      return false;
+    }
+    if (syncState.lastAppliedAt && remotePayload.updatedAtMs && remotePayload.updatedAtMs < syncState.lastAppliedAt) {
+      return false;
+    }
+    state.data = remotePayload.data;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+    state.lastSaved = new Date();
+    syncState.lastAppliedAt = remotePayload.updatedAtMs || Date.now();
+    if (state.selectedProfile !== "juntos" && !getProfile(state.selectedProfile)) {
+      state.selectedProfile = state.data.profiles[0].id;
+    }
+    render();
+    if (notify && remotePayload.clientId !== CLIENT_ID) {
+      toast("Actualizado desde otro dispositivo");
+    }
+    return true;
+  };
+
+  const pushToRemote = async (silent = true) => {
+    const endpoint = getSyncEndpoint();
+    if (!endpoint) return false;
+    const now = Date.now();
+    const payload = {
+      data: state.data,
+      updatedAtMs: now,
+      clientId: CLIENT_ID,
+    };
+    try {
+      syncState.lastPushedAt = now;
+      syncState.lastAppliedAt = now;
+      const res = await fetch(endpoint, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      updateSyncBadge("connected");
+      if (!silent) toast("Sincronizado con la nube");
+      return true;
+    } catch {
+      updateSyncBadge("error");
+      if (!silent) toast("No se pudo subir a Firebase. Revisá la URL y las reglas.");
+      return false;
+    }
+  };
+
+  const schedulePush = () => {
+    if (!getSyncEndpoint()) return;
+    clearTimeout(syncState.pushTimer);
+    syncState.pushTimer = setTimeout(() => {
+      pushToRemote(true);
+    }, 250);
+  };
+
+  const pullFromRemote = async (notify = false) => {
+    const endpoint = getSyncEndpoint();
+    if (!endpoint) return false;
+    try {
+      const res = await fetch(endpoint, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const remotePayload = await res.json();
+      updateSyncBadge("connected");
+      if (remotePayload === null) {
+        await pushToRemote(true);
+        return true;
+      }
+      applyRemotePayload(remotePayload, notify);
+      return true;
+    } catch {
+      updateSyncBadge("error");
+      return false;
+    }
+  };
+
+  const disconnectSync = () => {
+    clearTimeout(syncState.reconnectTimer);
+    clearTimeout(syncState.pushTimer);
+    if (syncState.eventSource) {
+      syncState.eventSource.close();
+      syncState.eventSource = null;
+    }
+    syncState.hasInitialSync = false;
+    updateSyncBadge("local");
+  };
+
+  const connectSync = () => {
+    disconnectSync();
+    const endpoint = getSyncEndpoint();
+    if (!endpoint) {
+      updateSyncBadge("local");
+      return;
+    }
+    updateSyncBadge("connecting");
+    try {
+      const es = new EventSource(endpoint);
+      syncState.eventSource = es;
+
+      es.onopen = () => {
+        updateSyncBadge("connected");
+      };
+
+      es.addEventListener("put", (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          updateSyncBadge("connected");
+          if (msg.path === "/") {
+            if (msg.data === null) {
+              pushToRemote(true);
+            } else {
+              applyRemotePayload(msg.data, syncState.hasInitialSync);
+            }
+            syncState.hasInitialSync = true;
+          } else {
+            pullFromRemote(syncState.hasInitialSync);
+            syncState.hasInitialSync = true;
+          }
+        } catch {
+          // Ignore malformed SSE payload
+        }
+      });
+
+      es.addEventListener("patch", () => {
+        pullFromRemote(syncState.hasInitialSync);
+        syncState.hasInitialSync = true;
+      });
+
+      es.onerror = () => {
+        updateSyncBadge("error");
+        if (es.readyState === EventSource.CLOSED) {
+          clearTimeout(syncState.reconnectTimer);
+          syncState.reconnectTimer = setTimeout(() => {
+            connectSync();
+          }, 5000);
+        }
+      };
+    } catch {
+      updateSyncBadge("error");
+    }
+  };
+
+  const applySyncFromUrl = () => {
+    const params = new URLSearchParams(window.location.search);
+    const fb = params.get("fb");
+    if (!fb) return;
+    const sala = params.get("sala") || DEFAULT_SYNC.room;
+    const saved = saveSyncConfig({ dbUrl: fb, room: sala });
+    if (saved.dbUrl) {
+      const cleanUrl = `${window.location.pathname}${window.location.hash}`;
+      window.history.replaceState({}, "", cleanUrl);
+      toast("Sincronización conectada desde el enlace");
+    }
+  };
+
+  const buildShareUrl = () => {
+    const cfg = getSyncConfig();
+    if (!cfg.dbUrl) return "";
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.searchParams.set("fb", cfg.dbUrl);
+    url.searchParams.set("sala", cfg.room);
+    return url.toString();
   };
 
   const updateSavedLabel = () => {
@@ -856,8 +1123,46 @@
       )
       .join("");
 
+    const syncCfg = getSyncConfig();
+    const syncConnected = Boolean(syncCfg.dbUrl);
+
     container.innerHTML = `
       <div class="settings-grid">${profileForms}</div>
+      <article class="card" style="margin-bottom:18px;">
+        <div class="card-head">
+          <h2 class="card-title">Sincronización en vivo entre dispositivos</h2>
+          <span class="badge ${syncState.status === "connected" ? "badge-aprobada" : syncState.status === "error" ? "badge-alert" : "badge-pendiente"}">
+            ${syncState.status === "connected" ? "Conectado en vivo" : syncState.status === "connecting" ? "Conectando..." : syncState.status === "error" ? "Error de conexión" : "Solo local"}
+          </span>
+        </div>
+        <p class="page-subtitle" style="margin-bottom:12px;">
+          Conectá una base gratuita de <strong>Firebase Realtime Database</strong> para que todo lo que actualices en tu celular o PC se vea al instante en el dispositivo de tu pareja.
+        </p>
+        <ol class="sync-steps">
+          <li>Entrá a <span class="mono">console.firebase.google.com</span>, creá un proyecto gratis y abrí <strong>Compilación → Realtime Database</strong>.</li>
+          <li>Tocá <strong>Crear base de datos</strong> y elegí iniciar en <strong>modo de prueba</strong>.</li>
+          <li>Copiá la URL que aparece arriba (ej: <span class="mono">https://tu-proyecto-default-rtdb.firebaseio.com</span>) y pegala acá abajo.</li>
+          <li>Tocá <strong>Copiar enlace para otro dispositivo</strong> y mandáselo por WhatsApp a la otra persona: al abrirlo se conecta solo.</li>
+        </ol>
+        <form id="syncConfigForm">
+          <div class="grid-2">
+            <div class="field">
+              <label for="syncDbUrl">URL de Firebase Realtime Database</label>
+              <input type="url" id="syncDbUrl" value="${esc(syncCfg.dbUrl)}" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" />
+            </div>
+            <div class="field">
+              <label for="syncRoom">Código de sala compartido</label>
+              <input type="text" id="syncRoom" value="${esc(syncCfg.room)}" placeholder="gustavo-flor" />
+            </div>
+          </div>
+          <div class="action-row">
+            <button type="submit" class="btn btn-primary">Guardar y conectar</button>
+            <button type="button" class="btn btn-secondary" id="syncNowBtn" ${syncConnected ? "" : "disabled"}>Sincronizar ahora</button>
+            <button type="button" class="btn btn-secondary" id="copySyncLinkBtn" ${syncConnected ? "" : "disabled"}>Copiar enlace para otro dispositivo</button>
+            <button type="button" class="btn btn-danger-ghost" id="disconnectSyncBtn" ${syncConnected ? "" : "hidden"}>Desconectar</button>
+          </div>
+        </form>
+      </article>
       <article class="card">
         <div class="card-head">
           <h2 class="card-title">Respaldo y publicación en GitHub Pages</h2>
@@ -874,6 +1179,45 @@
         </div>
       </article>
     `;
+
+    document.getElementById("syncConfigForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const dbUrl = document.getElementById("syncDbUrl").value;
+      const room = document.getElementById("syncRoom").value;
+      const saved = saveSyncConfig({ dbUrl, room });
+      if (!saved.dbUrl) {
+        disconnectSync();
+        toast("Ingresá una URL válida de Firebase Realtime Database");
+        render();
+        return;
+      }
+      connectSync();
+      await pullFromRemote(false);
+      render();
+    });
+
+    document.getElementById("syncNowBtn").addEventListener("click", async () => {
+      const ok = await pushToRemote(false);
+      if (ok) render();
+    });
+
+    document.getElementById("copySyncLinkBtn").addEventListener("click", async () => {
+      const link = buildShareUrl();
+      if (!link) return;
+      try {
+        await navigator.clipboard.writeText(link);
+        toast("Enlace copiado. Mandáselo al otro dispositivo");
+      } catch {
+        prompt("Copiá este enlace y abrilo en el otro dispositivo:", link);
+      }
+    });
+
+    document.getElementById("disconnectSyncBtn").addEventListener("click", () => {
+      saveSyncConfig({ dbUrl: "", room: DEFAULT_SYNC.room });
+      disconnectSync();
+      toast("Sincronización desconectada");
+      render();
+    });
 
     document.querySelectorAll("[data-profile-form]").forEach((form) => {
       form.addEventListener("submit", (e) => {
@@ -1039,6 +1383,11 @@
   };
 
   const bindGlobalEvents = () => {
+    document.getElementById("syncStatusBtn").addEventListener("click", () => {
+      state.activeView = "ajustes";
+      render();
+    });
+
     document.getElementById("themeToggle").addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
       applyTheme(current === "dark" ? "light" : "dark");
@@ -1236,10 +1585,12 @@
   const init = async () => {
     const savedTheme = localStorage.getItem(THEME_KEY);
     applyTheme(savedTheme === "light" ? "light" : "dark");
+    applySyncFromUrl();
     await loadInitialData();
     state.selectedProfile = state.data.profiles[0].id;
     bindGlobalEvents();
     render();
+    connectSync();
   };
 
   init();

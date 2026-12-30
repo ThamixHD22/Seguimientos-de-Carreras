@@ -124,7 +124,12 @@
     reminders: [],
     schedules: [],
     loveNotes: [],
+    stories: [],
   };
+
+  const STORY_TTL_MS = 24 * 60 * 60 * 1000;
+  let pendingStoryDataUrl = "";
+  let activeViewingStoryId = null;
 
   const DAYS_ES = {
     1: "Lunes",
@@ -313,6 +318,7 @@
       reminders: Array.isArray(raw.reminders) ? raw.reminders : [],
       schedules: Array.isArray(raw.schedules) ? raw.schedules : [],
       loveNotes: Array.isArray(raw.loveNotes) ? raw.loveNotes : [],
+      stories: pruneExpiredStories(Array.isArray(raw.stories) ? raw.stories : []),
       profiles: raw.profiles.map((p) => ({
         ...p,
         subjects: Array.isArray(p.subjects)
@@ -825,6 +831,91 @@
     `;
   };
 
+  const pruneExpiredStories = (stories) => {
+    const now = Date.now();
+    return (Array.isArray(stories) ? stories : []).filter(
+      (s) => s && s.imageData && s.createdAtMs && now - s.createdAtMs < STORY_TTL_MS
+    );
+  };
+
+  const formatStoryRemaining = (createdAtMs) => {
+    const leftMs = Math.max(0, STORY_TTL_MS - (Date.now() - createdAtMs));
+    const hours = Math.floor(leftMs / 3600000);
+    const mins = Math.floor((leftMs % 3600000) / 60000);
+    return hours >= 1 ? `${hours}h` : `${Math.max(1, mins)}m`;
+  };
+
+  const compressImageToDataUrl = (file, maxDim = 1080, quality = 0.72) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = reject;
+        img.src = String(reader.result);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+  const renderStoriesBar = () => {
+    const active = pruneExpiredStories(state.data.stories);
+    if (Array.isArray(state.data.stories) && active.length !== state.data.stories.length) {
+      state.data.stories = active;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+    }
+    const itemsHtml = active
+      .slice()
+      .reverse()
+      .map((s) => {
+        const author = getProfile(s.authorId);
+        return `
+          <button type="button" class="story-item" data-view-story="${esc(s.id)}">
+            <span class="story-ring" style="${author ? `background:linear-gradient(135deg, ${esc(author.accent)}, #e06d94);` : ""}">
+              <img src="${esc(s.imageData)}" alt="${esc(author ? author.name : "Foto")}" class="story-thumb" />
+            </span>
+            <span class="story-label">${esc(author ? author.name : "Foto")}</span>
+            <span class="story-sub">Quedan ${esc(formatStoryRemaining(s.createdAtMs))}</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    return `
+      <section class="stories-bar">
+        <div class="stories-bar-head">
+          <h2 class="stories-bar-title">📸 Instantáneas (24 hs)</h2>
+          <span class="kpi-meta">${active.length ? `${active.length} activa${active.length === 1 ? "" : "s"}` : "Se borran solas a las 24 hs"}</span>
+        </div>
+        <div class="stories-strip">
+          <button type="button" class="story-item" data-action="new-story">
+            <span class="story-ring is-add">+</span>
+            <span class="story-label">Subir foto</span>
+          </button>
+          ${itemsHtml}
+        </div>
+      </section>
+    `;
+  };
+
   const renderLoveNotesBanner = (targetProfileId = null) => {
     const all = Array.isArray(state.data.loveNotes) ? state.data.loveNotes : [];
     const filtered = targetProfileId ? all.filter((n) => n.toProfileId === targetProfileId) : all;
@@ -912,6 +1003,7 @@
         .slice(0, 6);
 
       container.innerHTML = `
+        ${renderStoriesBar()}
         ${renderLoveNotesBanner(null)}
         <div class="together-grid">${cards}</div>
         <article class="card">
@@ -937,6 +1029,7 @@
     const hasHours = st.totalCredits > 0;
 
     container.innerHTML = `
+      ${renderStoriesBar()}
       ${renderLoveNotesBanner(profile.id)}
       <div class="kpi-grid">
         <div class="kpi-card">
@@ -1584,6 +1677,49 @@
     container.innerHTML = renderScheduleProfileHtml(profile, slots);
   };
 
+  const openStoryUploadModal = () => {
+    const modal = document.getElementById("storyUploadModal");
+    const authorSel = document.getElementById("storyAuthorId");
+    authorSel.innerHTML = state.data.profiles.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+    if (state.selectedProfile !== "juntos" && getProfile(state.selectedProfile)) {
+      authorSel.value = state.selectedProfile;
+    }
+    pendingStoryDataUrl = "";
+    document.getElementById("storyPreviewImg").hidden = true;
+    document.getElementById("storyPreviewImg").src = "";
+    document.getElementById("storyCaption").value = "";
+    document.getElementById("storySubmitBtn").disabled = true;
+    document.getElementById("storyCameraInput").value = "";
+    document.getElementById("storyGalleryInput").value = "";
+    modal.showModal();
+  };
+
+  const openStoryViewModal = (storyId) => {
+    const active = pruneExpiredStories(state.data.stories);
+    const story = active.find((s) => s.id === storyId);
+    if (!story) {
+      toast("Esta instantánea ya expiró o fue borrada");
+      render();
+      return;
+    }
+    activeViewingStoryId = story.id;
+    const author = getProfile(story.authorId);
+    document.getElementById("storyViewTitle").textContent = `Instantánea de ${author ? author.name : "Usuario"}`;
+    document.getElementById("storyViewMeta").textContent = `Expira en ${formatStoryRemaining(story.createdAtMs)}`;
+    document.getElementById("storyViewImg").src = story.imageData;
+    const capEl = document.getElementById("storyViewCaption");
+    capEl.textContent = story.caption || "";
+    capEl.hidden = !story.caption;
+
+    const dlBtn = document.getElementById("downloadStoryBtn");
+    dlBtn.href = story.imageData;
+    dlBtn.download = `instantanea-${author ? author.id : "foto"}-${new Date(story.createdAtMs).toISOString().slice(0, 10)}.jpg`;
+
+    const canDelete = state.selectedProfile === story.authorId;
+    document.getElementById("deleteStoryBtn").hidden = !canDelete;
+    document.getElementById("storyViewModal").showModal();
+  };
+
   const openLoveNoteModal = () => {
     const modal = document.getElementById("loveNoteModal");
     const fromSel = document.getElementById("loveFromId");
@@ -1806,6 +1942,12 @@
         if (act === "new-reminder") openReminderModal(null, pid);
         if (act === "new-schedule") openScheduleModal(null, pid);
         if (act === "new-lovenote") openLoveNoteModal();
+        if (act === "new-story") openStoryUploadModal();
+        return;
+      }
+      const viewStoryBtn = e.target.closest("[data-view-story]");
+      if (viewStoryBtn) {
+        openStoryViewModal(viewStoryBtn.getAttribute("data-view-story"));
         return;
       }
       const lovePresetBtn = e.target.closest("[data-love-preset]");
@@ -1989,6 +2131,59 @@
       state.data.exams = state.data.exams.filter((ex) => ex.id !== id);
       saveData();
       document.getElementById("examModal").close();
+      render();
+    });
+
+    const handleStoryFile = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        toast("Procesando foto...");
+        pendingStoryDataUrl = await compressImageToDataUrl(file);
+        const prev = document.getElementById("storyPreviewImg");
+        prev.src = pendingStoryDataUrl;
+        prev.hidden = false;
+        document.getElementById("storySubmitBtn").disabled = false;
+      } catch {
+        toast("No se pudo cargar la foto");
+      }
+    };
+
+    document.getElementById("storyCameraBtn").addEventListener("click", () => {
+      document.getElementById("storyCameraInput").click();
+    });
+    document.getElementById("storyGalleryBtn").addEventListener("click", () => {
+      document.getElementById("storyGalleryInput").click();
+    });
+    document.getElementById("storyCameraInput").addEventListener("change", handleStoryFile);
+    document.getElementById("storyGalleryInput").addEventListener("change", handleStoryFile);
+
+    document.getElementById("storyUploadForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!pendingStoryDataUrl) return;
+      state.data.stories = pruneExpiredStories(state.data.stories);
+      state.data.stories.push({
+        id: uid("st"),
+        authorId: document.getElementById("storyAuthorId").value,
+        imageData: pendingStoryDataUrl,
+        caption: document.getElementById("storyCaption").value.trim(),
+        createdAtMs: Date.now(),
+      });
+      pendingStoryDataUrl = "";
+      saveData();
+      document.getElementById("storyUploadModal").close();
+      render();
+    });
+
+    document.getElementById("deleteStoryBtn").addEventListener("click", () => {
+      if (!activeViewingStoryId) return;
+      const story = (state.data.stories || []).find((s) => s.id === activeViewingStoryId);
+      if (!story || state.selectedProfile !== story.authorId) return;
+      if (!confirm("¿Borrar esta instantánea?")) return;
+      state.data.stories = (state.data.stories || []).filter((s) => s.id !== activeViewingStoryId);
+      activeViewingStoryId = null;
+      saveData();
+      document.getElementById("storyViewModal").close();
       render();
     });
 

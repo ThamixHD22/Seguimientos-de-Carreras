@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <header class="topbar">
@@ -440,8 +440,69 @@
     </form>
   </dialog>
 
+  <!-- Modal: Subir Instantánea (24hs) -->
+  <dialog class="modal" id="storyUploadModal" aria-labelledby="storyUploadModalTitle">
+    <form class="modal-form" id="storyUploadForm">
+      <div class="modal-head">
+        <h2 id="storyUploadModalTitle">Subir instantánea (24 hs)</h2>
+        <button type="button" class="icon-btn" data-close-modal="storyUploadModal" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="storyAuthorId">¿Quién sube la foto?</label>
+          <select id="storyAuthorId" required></select>
+        </div>
+        <div class="field">
+          <label>Foto (cámara o galería)</label>
+          <div class="action-row">
+            <button type="button" class="btn btn-primary btn-sm" id="storyCameraBtn">📷 Sacar foto</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="storyGalleryBtn">🖼️ Elegir de galería</button>
+          </div>
+          <input type="file" accept="image/*" capture="environment" id="storyCameraInput" class="file-input-hidden" />
+          <input type="file" accept="image/*" id="storyGalleryInput" class="file-input-hidden" />
+          <img id="storyPreviewImg" class="story-preview-img" alt="Vista previa" hidden />
+        </div>
+        <div class="field">
+          <label for="storyCaption">Texto corto (opcional)</label>
+          <input type="text" id="storyCaption" maxlength="140" placeholder="Ej: Estudiando para el final 📚" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div></div>
+        <div class="modal-foot-right">
+          <button type="button" class="btn btn-secondary" data-close-modal="storyUploadModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="storySubmitBtn" disabled>Publicar 24 hs</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Ver Instantánea -->
+  <dialog class="modal" id="storyViewModal" aria-labelledby="storyViewTitle">
+    <div class="modal-form">
+      <div class="modal-head">
+        <div>
+          <h2 id="storyViewTitle" style="margin:0;">Instantánea</h2>
+          <small id="storyViewMeta" class="field-hint"></small>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="storyViewModal" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body">
+        <img id="storyViewImg" class="story-viewer-img" alt="Instantánea" />
+        <p id="storyViewCaption" style="margin:10px 0 0;font-weight:500;"></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger-ghost" id="deleteStoryBtn" hidden>Borrar</button>
+        <div class="modal-foot-right">
+          <button type="button" class="btn btn-secondary" data-close-modal="storyViewModal">Cerrar</button>
+          <a id="downloadStoryBtn" class="btn btn-primary" download="instantanea.jpg">Descargar</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="./app.js?v=6"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>

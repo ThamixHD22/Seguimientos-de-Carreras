@@ -1,7 +1,4 @@
-const fs = require("fs");
-const path = require("path");
 const { execFile } = require("child_process");
-const { downloadMediaMessage } = require("@whiskeysockets/baileys");
 
 const runCmd = (cmd, args = []) => {
   return new Promise((resolve, reject) => {
@@ -19,11 +16,7 @@ const runCmd = (cmd, args = []) => {
   });
 };
 
-const createTelefonoModule = ({ sender, getSock, tmpDir }) => {
-  const ensureTmp = () => {
-    if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
-  };
-
+const createTelefonoModule = ({ sender }) => {
   const handleCommand = async (jid, text) => {
     const trimmed = text.trim();
     const lower = trimmed.toLowerCase();
@@ -60,63 +53,10 @@ const createTelefonoModule = ({ sender, getSock, tmpDir }) => {
       return true;
     }
 
-    if (lower.startsWith("!volumen ")) {
-      const level = Number(trimmed.split(/\s+/)[1]);
-      if (!Number.isInteger(level) || level < 0 || level > 15) {
-        await sender.sendText(jid, "❌ Usá un número del 0 al 15. Ej: `!volumen 12`");
-        return true;
-      }
-      try {
-        await runCmd("termux-volume", ["music", String(level)]);
-        await sender.sendText(jid, `🔊 Volumen multimedia ajustado a *${level}/15*.`);
-      } catch (err) {
-        await sender.sendText(jid, `❌ ${err.message}`);
-      }
-      return true;
-    }
-
-    if (lower === "!parar" || lower === "!stop") {
-      try {
-        await runCmd("termux-media-player", ["stop"]);
-        await sender.sendText(jid, "⏹️ Reproducción detenida.");
-      } catch (err) {
-        await sender.sendText(jid, `❌ ${err.message}`);
-      }
-      return true;
-    }
-
     return false;
   };
 
-  const handleAudioMessage = async (jid, msg, audioMsg) => {
-    if (!audioMsg) return false;
-    ensureTmp();
-    const mime = (audioMsg.mimetype || "").toLowerCase();
-    const ext = mime.includes("mp4") || mime.includes("m4a")
-      ? ".m4a"
-      : mime.includes("mpeg") || mime.includes("mp3")
-        ? ".mp3"
-        : ".ogg";
-    const audioPath = path.join(tmpDir, `audio-${Date.now()}${ext}`);
-
-    try {
-      const sock = getSock();
-      const buffer = await downloadMediaMessage(
-        msg,
-        "buffer",
-        {},
-        { logger: console, reuploadRequest: sock.updateMediaMessage }
-      );
-      fs.writeFileSync(audioPath, buffer);
-      await runCmd("termux-media-player", ["play", audioPath]);
-      await sender.sendText(jid, "🔊 Reproduciendo audio en el parlante del teléfono. (Usá `!parar` para detener).");
-    } catch (err) {
-      await sender.sendText(jid, `❌ No pude reproducir el audio: ${err.message}`);
-    }
-    return true;
-  };
-
-  return { handleCommand, handleAudioMessage };
+  return { handleCommand };
 };
 
 module.exports = { createTelefonoModule };

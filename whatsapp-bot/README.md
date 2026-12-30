@@ -22,6 +22,8 @@ Este bot mantiene **una sola sesión de WhatsApp (Baileys)** corriendo en Termux
 - `!stock arroz` — Consultar stock de un producto puntual.
 - `!contraseña` — Activar/desactivar el reenvío automático de códigos detectados en grupos/canales (los manda x2 en texto limpio).
 - `!impresora` — Ver estado y formatos aceptados por la HP 410.
+- `!bateria`, `!foto`, `!foto frontal` — Ver batería o sacar foto con la cámara del teléfono (requiere `termux-api` + app **Termux:API**).
+- `!decir <texto>`, `!volumen <0-15>`, `!parar`, o **enviar un audio / nota de voz** — Habla o reproduce audio por el parlante del teléfono.
 - **Enviar un archivo (PDF, Word `.doc`/`.docx`, Excel `.xls`/`.xlsx`)** — Se descarga y se imprime directo (Word y Excel requieren LibreOffice en Termux: `pkg install x11-repo && pkg install libreoffice`).
 
 ---

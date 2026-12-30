@@ -31,6 +31,13 @@ const extractDocumentMessage = (msg) => {
   return null;
 };
 
+const extractAudioMessage = (msg) => {
+  const m = msg?.message;
+  if (!m) return null;
+  if (m.audioMessage) return m.audioMessage;
+  return null;
+};
+
 const buildPhoneVariants = (digits) => {
   const variants = new Set();
   if (!digits) return variants;
@@ -185,5 +192,6 @@ module.exports = {
   toJid,
   extractMessageText,
   extractDocumentMessage,
+  extractAudioMessage,
   createSender,
 };

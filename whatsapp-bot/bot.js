@@ -14,6 +14,7 @@ const {
 const {
   extractMessageText,
   extractDocumentMessage,
+  extractAudioMessage,
   createSender,
 } = require("./modules/helpers");
 const { createSeguimientosModule } = require("./modules/seguimientos");
@@ -21,6 +22,7 @@ const { createRecordatoriosModule } = require("./modules/recordatorios");
 const { createStockCasaModule } = require("./modules/stockCasa");
 const { createImpresoraModule } = require("./modules/impresora");
 const { createCodigosModule } = require("./modules/codigos");
+const { createTelefonoModule } = require("./modules/telefono");
 
 const CONFIG_PATH = path.join(__dirname, "config.json");
 const STATE_PATH = path.join(__dirname, "sent_state.json");
@@ -59,6 +61,7 @@ const recordatorios = createRecordatoriosModule({ sender, isReady, remindersPath
 const stockCasa = createStockCasaModule({ config, sender });
 const impresora = createImpresoraModule({ config, sender, getSock, tmpDir: TMP_PRINTS_DIR });
 const codigos = createCodigosModule({ sender, statePath: CODIGOS_STATE_PATH });
+const telefono = createTelefonoModule({ sender, getSock, tmpDir: TMP_PRINTS_DIR });
 
 const HELP_MENU = [
   "🤖 *Comandos del Bot:*",
@@ -69,6 +72,9 @@ const HELP_MENU = [
   "• `!stock <producto>` — Buscar un producto en StockCasa",
   "• `!contraseña` — Activar/desactivar reenvío de códigos en este chat",
   "• `!impresora` — Ver estado de la HP 410",
+  "• `!bateria` / `!foto` / `!foto frontal` — Estado y cámara del teléfono",
+  "• `!decir <texto>` / `!volumen <0-15>` / `!parar` — Parlante del teléfono",
+  "• *Enviar audio o nota de voz* — Lo reproduce en el teléfono",
   "• *Enviar PDF, Word (.doc/.docx) o Excel (.xls/.xlsx)* — Lo imprime directo en la HP 410",
 ].join("\n");
 
@@ -80,10 +86,16 @@ const handleIncomingMessage = async (msg) => {
   const jid = msg.key.remoteJid;
   const text = extractMessageText(msg).trim();
   const docMsg = extractDocumentMessage(msg);
+  const audioMsg = extractAudioMessage(msg);
 
   if (docMsg) {
     const handledPdf = await impresora.handlePdfMessage(jid, msg, docMsg, text);
     if (handledPdf) return;
+  }
+
+  if (audioMsg) {
+    const handledAudio = await telefono.handleAudioMessage(jid, msg, audioMsg);
+    if (handledAudio) return;
   }
 
   if (!text) return;
@@ -101,6 +113,7 @@ const handleIncomingMessage = async (msg) => {
   if (await recordatorios.handleCommand(jid, text)) return;
   if (await stockCasa.handleCommand(jid, text)) return;
   if (await codigos.handleCommand(jid, text)) return;
+  if (await telefono.handleCommand(jid, text)) return;
   await impresora.handleCommand(jid, text);
 };
 

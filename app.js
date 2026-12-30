@@ -5,7 +5,7 @@
   const THEME_KEY = "nuestras_carreras_theme_v2";
   const SYNC_KEY = "nuestras_carreras_sync_v1";
   const DEFAULT_SYNC = {
-    dbUrl: "",
+    dbUrl: "https://seguimiento-carreras-default-rtdb.firebaseio.com",
     room: "gustavo-flor",
   };
   const CLIENT_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;

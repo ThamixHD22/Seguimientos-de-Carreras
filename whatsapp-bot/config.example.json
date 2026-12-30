@@ -1,0 +1,10 @@
+{
+  "firebaseUrl": "https://seguimiento-carreras-default-rtdb.firebaseio.com",
+  "room": "gustavo-flor",
+  "dailyDigestHour": 9,
+  "pollSeconds": 60,
+  "phones": {
+    "gustavo": "5493794000000",
+    "flor": "5493794000001"
+  }
+}

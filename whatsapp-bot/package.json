@@ -1,0 +1,14 @@
+{
+  "name": "seguimientos-whatsapp-bot",
+  "version": "1.0.0",
+  "description": "Bot de WhatsApp para recordatorios, mesas y notitas de Gustavo & Flor",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node bot.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.16",
+    "pino": "^9.6.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

@@ -43,7 +43,7 @@ let qrWindowOpened = false;
 const getSock = () => sock;
 const isReady = () => ready;
 
-const sender = createSender({ getSock, isReady, config });
+const sender = createSender({ getSock, isReady, config, configPath: CONFIG_PATH });
 const seguimientos = createSeguimientosModule({ config, sender, isReady, statePath: STATE_PATH });
 const recordatorios = createRecordatoriosModule({ sender, isReady, remindersPath: REMINDERS_PATH });
 const stockCasa = createStockCasaModule({ config, sender });
@@ -57,7 +57,7 @@ const HELP_MENU = [
   "• `!compras` / `!faltantes` — Ver qué falta comprar en StockCasa",
   "• `!stock <producto>` — Buscar un producto en StockCasa",
   "• `!impresora` — Ver estado de la HP 410",
-  "• *Enviar un PDF* — Lo imprime directo en la HP 410",
+  "• *Enviar PDF, Word (.doc/.docx) o Excel (.xls/.xlsx)* — Lo imprime directo en la HP 410",
 ].join("\n");
 
 const handleIncomingMessage = async (msg) => {

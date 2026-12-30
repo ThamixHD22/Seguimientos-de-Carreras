@@ -1,3 +1,5 @@
+const fs = require("fs");
+
 const normalizeDigits = (phone) => String(phone || "").replace(/\D/g, "");
 
 const toJid = (phone) => {
@@ -41,7 +43,7 @@ const buildPhoneVariants = (digits) => {
   return variants;
 };
 
-const createSender = ({ getSock, isReady, config }) => {
+const createSender = ({ getSock, isReady, config, configPath }) => {
   const resolvedJids = new Map();
   const botSentIds = new Set();
 
@@ -113,6 +115,25 @@ const createSender = ({ getSock, isReady, config }) => {
     Array.isArray(config.allowedGroups) ? config.allowedGroups.filter(Boolean) : []
   );
 
+  const addAllowedNumber = (digits) => {
+    if (!digits || allowedSet.has(digits)) return;
+    for (const variant of buildPhoneVariants(digits)) {
+      allowedSet.add(variant);
+    }
+    if (!Array.isArray(config.allowedNumbers)) config.allowedNumbers = [];
+    if (!config.allowedNumbers.includes(digits)) {
+      config.allowedNumbers.push(digits);
+      if (configPath) {
+        try {
+          fs.writeFileSync(configPath, JSON.stringify(config, null, 2), "utf8");
+          console.log(`[Auth] Número agregado automáticamente: ${digits}`);
+        } catch (err) {
+          console.error("[Auth] No se pudo guardar allowedNumbers:", err.message);
+        }
+      }
+    }
+  };
+
   const isAuthorizedMessage = (msg) => {
     if (!msg?.key) return false;
     if (botSentIds.has(msg.key.id)) return false;
@@ -136,6 +157,15 @@ const createSender = ({ getSock, isReady, config }) => {
       const digits = normalizeDigits(jid.split("@")[0].split(":")[0]);
       if (digits && allowedSet.has(digits)) return true;
     }
+
+    // En privado, si no está deshabilitado, cualquiera que escriba se agrega automáticamente
+    if (!isGroup && config.allowAllPrivate !== false) {
+      const senderJid = msg.key.remoteJidAlt || remote;
+      const digits = normalizeDigits(senderJid.split("@")[0].split(":")[0]);
+      if (digits) addAllowedNumber(digits);
+      return true;
+    }
+
     return false;
   };
 

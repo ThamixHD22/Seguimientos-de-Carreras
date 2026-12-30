@@ -121,6 +121,75 @@ const printViaCups = (printerName, filePath) => {
   });
 };
 
+const OFFICE_EXTENSIONS = new Set([
+  ".doc", ".docx", ".xls", ".xlsx", ".odt", ".ods", ".rtf", ".txt",
+]);
+
+const OFFICE_MIMETYPES = new Set([
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.oasis.opendocument.text",
+  "application/vnd.oasis.opendocument.spreadsheet",
+  "text/plain",
+]);
+
+const runLibreOfficeConvert = (cmd, inputPath, outDir) => {
+  return new Promise((resolve, reject) => {
+    execFile(
+      cmd,
+      ["--headless", "--convert-to", "pdf", "--outdir", outDir, inputPath],
+      (err, stdout, stderr) => {
+        if (err) {
+          reject(err);
+          return;
+        }
+        resolve(stdout || stderr);
+      }
+    );
+  });
+};
+
+const convertOfficeToPdfBuffer = async (buffer, fileName, tmpDir) => {
+  if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
+  const ext = path.extname(fileName).toLowerCase() || ".docx";
+  const baseName = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const inputPath = path.join(tmpDir, `${baseName}${ext}`);
+  const outputPdfPath = path.join(tmpDir, `${baseName}.pdf`);
+
+  fs.writeFileSync(inputPath, buffer);
+  try {
+    let converted = false;
+    let lastErr = null;
+    for (const cmd of ["soffice", "libreoffice"]) {
+      try {
+        await runLibreOfficeConvert(cmd, inputPath, tmpDir);
+        if (fs.existsSync(outputPdfPath)) {
+          converted = true;
+          break;
+        }
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+
+    if (!converted) {
+      if (lastErr && lastErr.code === "ENOENT") {
+        throw new Error(
+          "Para imprimir archivos Word/Excel necesito LibreOffice instalado en Termux (`pkg install x11-repo && pkg install libreoffice`)."
+        );
+      }
+      throw new Error(`No pude convertir *${fileName}* a PDF: ${lastErr?.message || "error desconocido"}`);
+    }
+
+    return fs.readFileSync(outputPdfPath);
+  } finally {
+    try { if (fs.existsSync(inputPath)) fs.unlinkSync(inputPath); } catch {}
+    try { if (fs.existsSync(outputPdfPath)) fs.unlinkSync(outputPdfPath); } catch {}
+  }
+};
+
 const createImpresoraModule = ({ config, sender, getSock, tmpDir }) => {
   const pCfg = config.printer || {};
   const mode = (pCfg.mode || "ipp").toLowerCase();
@@ -209,8 +278,11 @@ const createImpresoraModule = ({ config, sender, getSock, tmpDir }) => {
 
   const handlePdfMessage = async (jid, msg, docMsg, captionText) => {
     const fileName = docMsg.fileName || "documento.pdf";
-    const isPdf = docMsg.mimetype === "application/pdf" || fileName.toLowerCase().endsWith(".pdf");
-    if (!isPdf) return false;
+    const ext = path.extname(fileName).toLowerCase();
+    const mime = (docMsg.mimetype || "").toLowerCase();
+    const isPdf = mime === "application/pdf" || ext === ".pdf";
+    const isOffice = OFFICE_EXTENSIONS.has(ext) || OFFICE_MIMETYPES.has(mime);
+    if (!isPdf && !isOffice) return false;
 
     if (pCfg.requireCommandToPrint) {
       const cap = (captionText || "").trim().toLowerCase();
@@ -219,16 +291,25 @@ const createImpresoraModule = ({ config, sender, getSock, tmpDir }) => {
       }
     }
 
-    await sender.sendText(jid, `🖨️ Recibí *${fileName}*, enviando a la impresora...`);
+    await sender.sendText(
+      jid,
+      isOffice
+        ? `🖨️ Recibí *${fileName}*, convirtiendo a PDF y enviando a la impresora...`
+        : `🖨️ Recibí *${fileName}*, enviando a la impresora...`
+    );
     try {
       const sock = getSock();
-      const buffer = await downloadMediaMessage(
+      const rawBuffer = await downloadMediaMessage(
         msg,
         "buffer",
         {},
         { logger: console, reuploadRequest: sock.updateMediaMessage }
       );
-      const res = await printPdfBuffer(buffer, fileName);
+      const pdfBuffer = isOffice
+        ? await convertOfficeToPdfBuffer(rawBuffer, fileName, tmpDir)
+        : rawBuffer;
+      const printName = isOffice ? `${path.basename(fileName, ext)}.pdf` : fileName;
+      const res = await printPdfBuffer(pdfBuffer, printName);
       await sender.sendText(jid, `✅ *Impresión enviada:* ${res.detail}`);
     } catch (err) {
       console.error("[Impresora]", err.message);

@@ -21,7 +21,7 @@ Este bot mantiene **una sola sesión de WhatsApp (Baileys)** corriendo en Termux
 - `!compras` o `!faltantes` — Lista de mercadería que falta comprar en **StockCasa**.
 - `!stock arroz` — Consultar stock de un producto puntual.
 - `!impresora` — Ver estado y formatos aceptados por la HP 410.
-- **Enviar un archivo PDF** — Se descarga y se imprime directo.
+- **Enviar un archivo (PDF, Word `.doc`/`.docx`, Excel `.xls`/`.xlsx`)** — Se descarga y se imprime directo (Word y Excel requieren LibreOffice en Termux: `pkg install x11-repo && pkg install libreoffice`).
 
 ---
 

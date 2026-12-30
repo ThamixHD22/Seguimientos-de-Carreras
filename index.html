@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <header class="topbar">
@@ -255,8 +255,44 @@
           <input type="date" id="remDate" />
         </div>
         <div class="field">
+          <label for="remNotifyMode">Aviso por WhatsApp</label>
+          <select id="remNotifyMode">
+            <option value="now">Enviar al momento</option>
+            <option value="scheduled">Programar día y hora exacta</option>
+            <option value="none">No enviar por WhatsApp</option>
+          </select>
+        </div>
+        <div class="grid-2" id="remScheduleFields" hidden>
+          <div class="field">
+            <label for="remNotifyDate">Día de envío</label>
+            <input type="date" id="remNotifyDate" />
+          </div>
+          <div class="field">
+            <label for="remNotifyTime">Hora exacta</label>
+            <input type="time" id="remNotifyTime" value="09:00" />
+          </div>
+        </div>
+        <div class="field">
           <label for="remNotes">Detalle (opcional)</label>
           <textarea id="remNotes" rows="2" placeholder="Ej: Llevar carpeta o hablar con la profe..."></textarea>
+        </div>
+        <div class="field">
+          <label for="loveNotifyMode">Envío por WhatsApp</label>
+          <select id="loveNotifyMode">
+            <option value="now">Enviar al momento</option>
+            <option value="scheduled">Programar día y hora exacta</option>
+            <option value="none">Solo dejar en la app</option>
+          </select>
+        </div>
+        <div class="grid-2" id="loveScheduleFields" hidden>
+          <div class="field">
+            <label for="loveNotifyDate">Día de envío</label>
+            <input type="date" id="loveNotifyDate" />
+          </div>
+          <div class="field">
+            <label for="loveNotifyTime">Hora exacta</label>
+            <input type="time" id="loveNotifyTime" value="09:00" />
+          </div>
         </div>
       </div>
       <div class="modal-foot">
@@ -318,6 +354,24 @@
           <label for="schNotes">Notas (opcional)</label>
           <textarea id="schNotes" rows="2" placeholder="Ej: Comisión B, teoría + práctica"></textarea>
         </div>
+        <div class="field">
+          <label for="loveNotifyMode">Envío por WhatsApp</label>
+          <select id="loveNotifyMode">
+            <option value="now">Enviar al momento</option>
+            <option value="scheduled">Programar día y hora exacta</option>
+            <option value="none">Solo dejar en la app</option>
+          </select>
+        </div>
+        <div class="grid-2" id="loveScheduleFields" hidden>
+          <div class="field">
+            <label for="loveNotifyDate">Día de envío</label>
+            <input type="date" id="loveNotifyDate" />
+          </div>
+          <div class="field">
+            <label for="loveNotifyTime">Hora exacta</label>
+            <input type="time" id="loveNotifyTime" value="09:00" />
+          </div>
+        </div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn btn-danger-ghost" id="deleteScheduleBtn" hidden>Eliminar</button>
@@ -357,6 +411,24 @@
             <button type="button" class="pill" data-love-preset="¡Muy orgulloso/a de vos! 🌟">Orgulloso/a de vos 🌟</button>
           </div>
         </div>
+        <div class="field">
+          <label for="loveNotifyMode">Envío por WhatsApp</label>
+          <select id="loveNotifyMode">
+            <option value="now">Enviar al momento</option>
+            <option value="scheduled">Programar día y hora exacta</option>
+            <option value="none">Solo dejar en la app</option>
+          </select>
+        </div>
+        <div class="grid-2" id="loveScheduleFields" hidden>
+          <div class="field">
+            <label for="loveNotifyDate">Día de envío</label>
+            <input type="date" id="loveNotifyDate" />
+          </div>
+          <div class="field">
+            <label for="loveNotifyTime">Hora exacta</label>
+            <input type="time" id="loveNotifyTime" value="09:00" />
+          </div>
+        </div>
       </div>
       <div class="modal-foot">
         <div></div>
@@ -370,6 +442,6 @@
 
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="./app.js?v=5"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>

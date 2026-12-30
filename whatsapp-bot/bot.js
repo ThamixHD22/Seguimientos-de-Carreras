@@ -25,8 +25,17 @@ if (!fs.existsSync(CONFIG_PATH)) {
 
 const config = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
 const FIREBASE_ENDPOINT = `${String(config.firebaseUrl).replace(/\/+$/, "")}/salas/${encodeURIComponent(config.room || "gustavo-flor")}.json`;
-const POLL_MS = Math.max(15, Number(config.pollSeconds) || 60) * 1000;
+const POLL_MS = Math.max(15, Number(config.pollSeconds) || 30) * 1000;
 const DIGEST_HOUR = Number.isFinite(Number(config.dailyDigestHour)) ? Number(config.dailyDigestHour) : 9;
+
+const isScheduledDue = (dateStr, timeStr) => {
+  if (!dateStr) return false;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  if (!y || !m || !d) return false;
+  const [hh, mm] = (timeStr || "09:00").split(":").map(Number);
+  const target = new Date(y, m - 1, d, Number.isFinite(hh) ? hh : 9, Number.isFinite(mm) ? mm : 0, 0, 0);
+  return Date.now() >= target.getTime();
+};
 
 const loadSentState = () => {
   if (fs.existsSync(STATE_PATH)) {
@@ -128,45 +137,55 @@ const checkFirebaseAndNotify = async () => {
     const reminders = Array.isArray(data.reminders) ? data.reminders : [];
     const exams = Array.isArray(data.exams) ? data.exams : [];
 
-    // En el primer arranque, marcamos las notas y recordatorios existentes como vistos para no reenviar historial viejo.
+    // En el primer arranque, marcamos las notas y recordatorios existentes (salvo los programados a futuro) como vistos.
+    const sentRemList = Array.isArray(sent.sentRemIds) ? sent.sentRemIds : (sent.sentHighRemIds || []);
     if (!sent.initialized) {
-      sent.sentNoteIds = loveNotes.map((n) => n.id);
-      sent.sentHighRemIds = reminders.filter((r) => r.priority === "alta").map((r) => r.id);
+      sent.sentNoteIds = loveNotes
+        .filter((n) => n.notifyMode !== "scheduled" || isScheduledDue(n.notifyDate, n.notifyTime))
+        .map((n) => n.id);
+      sent.sentRemIds = reminders
+        .filter((r) => r.notifyMode !== "scheduled" || isScheduledDue(r.notifyDate, r.notifyTime))
+        .map((r) => r.id);
       sent.initialized = true;
       saveSentState(sent);
       console.log("Estado inicial sincronizado. Esperando nuevos recordatorios y notitas...");
       return;
     }
+    sent.sentRemIds = sentRemList;
 
-    // 1. Notitas de apoyo nuevas -> aviso inmediato
+    // 1. Notitas de apoyo (al momento o en la fecha/hora programada)
     for (const note of loveNotes) {
-      if (!sent.sentNoteIds.includes(note.id)) {
-        const fromProf = data.profiles.find((p) => p.id === note.fromProfileId);
-        const fromName = fromProf ? fromProf.name : "Tu pareja";
-        const ok = await sendWhatsApp(
-          note.toProfileId,
-          `💌 *Notita de ${fromName}:*\n${note.message}`
-        );
-        if (ok) {
-          sent.sentNoteIds.push(note.id);
-          saveSentState(sent);
-        }
+      if (sent.sentNoteIds.includes(note.id)) continue;
+      if (note.notifyMode === "none") continue;
+      if (note.notifyMode === "scheduled" && !isScheduledDue(note.notifyDate, note.notifyTime)) continue;
+      const fromProf = data.profiles.find((p) => p.id === note.fromProfileId);
+      const fromName = fromProf ? fromProf.name : "Tu pareja";
+      const ok = await sendWhatsApp(
+        note.toProfileId,
+        `💌 *Notita de ${fromName}:*\n${note.message}`
+      );
+      if (ok) {
+        sent.sentNoteIds.push(note.id);
+        saveSentState(sent);
       }
     }
 
-    // 2. Recordatorios nuevos marcados como "Importante" -> aviso inmediato
+    // 2. Recordatorios (al momento o en la fecha/hora programada)
     for (const rem of reminders) {
-      if (!rem.done && rem.priority === "alta" && !sent.sentHighRemIds.includes(rem.id)) {
-        const when = rem.date ? `\n📅 Fecha límite: ${rem.date}` : "";
-        const extra = rem.notes ? `\n📝 ${rem.notes}` : "";
-        const ok = await sendWhatsApp(
-          rem.profileId,
-          `🔔 *Recordatorio importante:*\n${rem.title}${when}${extra}`
-        );
-        if (ok) {
-          sent.sentHighRemIds.push(rem.id);
-          saveSentState(sent);
-        }
+      if (rem.done || sent.sentRemIds.includes(rem.id)) continue;
+      const mode = rem.notifyMode || (rem.priority === "alta" ? "now" : "none");
+      if (mode === "none") continue;
+      if (mode === "scheduled" && !isScheduledDue(rem.notifyDate, rem.notifyTime)) continue;
+      const when = rem.date ? `\n📅 Fecha límite: ${rem.date}` : "";
+      const extra = rem.notes ? `\n📝 ${rem.notes}` : "";
+      const titlePrefix = rem.priority === "alta" ? "🔔 *Recordatorio importante:*" : "🔔 *Recordatorio:*";
+      const ok = await sendWhatsApp(
+        rem.profileId,
+        `${titlePrefix}\n${rem.title}${when}${extra}`
+      );
+      if (ok) {
+        sent.sentRemIds.push(rem.id);
+        saveSentState(sent);
       }
     }
 

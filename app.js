@@ -1440,6 +1440,9 @@
               ? `<span class="badge ${dLeft !== null && dLeft <= 2 && !r.done ? "badge-alert" : "badge-pendiente"}">${formatShortDate(r.date)}${dLeft !== null && !r.done ? ` · ${formatCountdown(dLeft)}` : ""}</span>`
               : "";
             const prioBadge = r.priority === "alta" && !r.done ? `<span class="badge badge-regular">Importante</span>` : "";
+            const waBadge = r.notifyMode === "scheduled" && r.notifyDate && !r.done
+              ? `<span class="badge badge-cursando">📲 ${esc(formatShortDate(r.notifyDate))}${r.notifyTime ? ` ${esc(r.notifyTime)}` : ""}</span>`
+              : "";
             return `
               <div class="reminder-item ${r.done ? "is-done" : ""}">
                 <label class="reminder-main">
@@ -1447,7 +1450,7 @@
                   <div>
                     <div class="reminder-title">${esc(r.title)}</div>
                     ${r.notes ? `<div class="schedule-loc">${esc(r.notes)}</div>` : ""}
-                    ${dateBadge || prioBadge ? `<div class="reminder-meta">${prioBadge}${dateBadge}</div>` : ""}
+                    ${dateBadge || prioBadge || waBadge ? `<div class="reminder-meta">${prioBadge}${dateBadge}${waBadge}</div>` : ""}
                   </div>
                 </label>
                 <div class="reminder-actions">
@@ -1594,6 +1597,10 @@
     toSel.value = current;
     fromSel.value = other;
     document.getElementById("loveMessage").value = "";
+    document.getElementById("loveNotifyMode").value = "now";
+    document.getElementById("loveNotifyDate").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("loveNotifyTime").value = "09:00";
+    document.getElementById("loveScheduleFields").hidden = true;
     modal.showModal();
   };
 
@@ -1610,11 +1617,16 @@
       : defaultProfileId || (state.selectedProfile === "juntos" ? state.data.profiles[0].id : state.selectedProfile);
     profSelect.value = activePid;
 
+    const notifyMode = rem ? (rem.notifyMode || (rem.priority === "alta" ? "now" : "none")) : "now";
     document.getElementById("reminderModalTitle").textContent = isEdit ? "Editar recordatorio" : "Nuevo recordatorio";
     document.getElementById("remId").value = rem ? rem.id : "";
     document.getElementById("remTitle").value = rem ? rem.title : "";
     document.getElementById("remDate").value = rem ? rem.date || "" : "";
     document.getElementById("remPriority").value = rem ? rem.priority || "normal" : "normal";
+    document.getElementById("remNotifyMode").value = notifyMode;
+    document.getElementById("remNotifyDate").value = rem && rem.notifyDate ? rem.notifyDate : new Date().toISOString().slice(0, 10);
+    document.getElementById("remNotifyTime").value = rem && rem.notifyTime ? rem.notifyTime : "09:00";
+    document.getElementById("remScheduleFields").hidden = notifyMode !== "scheduled";
     document.getElementById("remNotes").value = rem ? rem.notes || "" : "";
     document.getElementById("deleteReminderBtn").hidden = !isEdit;
     modal.showModal();
@@ -1980,16 +1992,30 @@
       render();
     });
 
+    document.getElementById("loveNotifyMode").addEventListener("change", (e) => {
+      document.getElementById("loveScheduleFields").hidden = e.target.value !== "scheduled";
+    });
+
+    document.getElementById("remNotifyMode").addEventListener("change", (e) => {
+      document.getElementById("remScheduleFields").hidden = e.target.value !== "scheduled";
+    });
+
     document.getElementById("loveNoteForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const msg = document.getElementById("loveMessage").value.trim();
       if (!msg) return;
+      const notifyMode = document.getElementById("loveNotifyMode").value || "now";
+      const notifyDate = notifyMode === "scheduled" ? document.getElementById("loveNotifyDate").value : "";
+      const notifyTime = notifyMode === "scheduled" ? document.getElementById("loveNotifyTime").value : "";
       state.data.loveNotes = Array.isArray(state.data.loveNotes) ? state.data.loveNotes : [];
       state.data.loveNotes.push({
         id: uid("note"),
         fromProfileId: document.getElementById("loveFromId").value,
         toProfileId: document.getElementById("loveToId").value,
         message: msg,
+        notifyMode,
+        notifyDate,
+        notifyTime,
         createdAt: new Date().toISOString().slice(0, 10),
       });
       saveData();
@@ -2004,12 +2030,18 @@
     document.getElementById("reminderForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const id = document.getElementById("remId").value;
+      const notifyMode = document.getElementById("remNotifyMode").value || "now";
+      const notifyDate = notifyMode === "scheduled" ? document.getElementById("remNotifyDate").value : "";
+      const notifyTime = notifyMode === "scheduled" ? document.getElementById("remNotifyTime").value : "";
       const payload = {
         id: id || uid("rem"),
         profileId: document.getElementById("remProfileId").value,
         title: document.getElementById("remTitle").value.trim(),
         date: document.getElementById("remDate").value || "",
         priority: document.getElementById("remPriority").value || "normal",
+        notifyMode,
+        notifyDate,
+        notifyTime,
         notes: document.getElementById("remNotes").value.trim(),
         done: false,
       };

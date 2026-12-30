@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <header class="topbar">
@@ -329,8 +329,47 @@
     </form>
   </dialog>
 
+  <!-- Modal: Notita de apoyo -->
+  <dialog class="modal" id="loveNoteModal" aria-labelledby="loveNoteModalTitle">
+    <form class="modal-form" id="loveNoteForm">
+      <div class="modal-head">
+        <h2 id="loveNoteModalTitle">Dejar notita de apoyo</h2>
+        <button type="button" class="icon-btn" data-close-modal="loveNoteModal" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div class="field">
+            <label for="loveFromId">De</label>
+            <select id="loveFromId" required></select>
+          </div>
+          <div class="field">
+            <label for="loveToId">Para</label>
+            <select id="loveToId" required></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="loveMessage">Mensaje</label>
+          <textarea id="loveMessage" rows="3" required placeholder="Ej: ¡Te quiero mucho! Éxitos en tu examen ❤️"></textarea>
+          <div class="love-presets">
+            <button type="button" class="pill" data-love-preset="¡Te quiero mucho! ❤️">Te quiero mucho ❤️</button>
+            <button type="button" class="pill" data-love-preset="¡Éxitos en tu examen! ✨">Éxitos en tu examen ✨</button>
+            <button type="button" class="pill" data-love-preset="¡Vos podés con todo! 💪">Vos podés con todo 💪</button>
+            <button type="button" class="pill" data-love-preset="¡Muy orgulloso/a de vos! 🌟">Orgulloso/a de vos 🌟</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div></div>
+        <div class="modal-foot-right">
+          <button type="button" class="btn btn-secondary" data-close-modal="loveNoteModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Enviar notita</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>

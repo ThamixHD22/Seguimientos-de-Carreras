@@ -123,6 +123,7 @@
     exams: [],
     reminders: [],
     schedules: [],
+    loveNotes: [],
   };
 
   const DAYS_ES = {
@@ -311,6 +312,7 @@
       exams: Array.isArray(raw.exams) ? raw.exams : [],
       reminders: Array.isArray(raw.reminders) ? raw.reminders : [],
       schedules: Array.isArray(raw.schedules) ? raw.schedules : [],
+      loveNotes: Array.isArray(raw.loveNotes) ? raw.loveNotes : [],
       profiles: raw.profiles.map((p) => ({
         ...p,
         subjects: Array.isArray(p.subjects)
@@ -823,6 +825,42 @@
     `;
   };
 
+  const renderLoveNotesBanner = (targetProfileId = null) => {
+    const all = Array.isArray(state.data.loveNotes) ? state.data.loveNotes : [];
+    const filtered = targetProfileId ? all.filter((n) => n.toProfileId === targetProfileId) : all;
+    const recent = [...filtered].reverse().slice(0, 3);
+    const targetProf = targetProfileId ? getProfile(targetProfileId) : null;
+    const heading = targetProf ? `Notitas para ${targetProf.name}` : "Muro de notitas de apoyo";
+
+    const notesHtml = recent.length
+      ? `<div class="love-notes-list">${recent
+          .map((n) => {
+            const fromP = getProfile(n.fromProfileId);
+            const toP = getProfile(n.toProfileId);
+            return `
+              <div class="love-note-card">
+                <div>
+                  <div class="love-note-text">${esc(n.message)}</div>
+                  <div class="love-note-meta">De <strong>${esc(fromP ? fromP.name : "")}</strong> para <strong>${esc(toP ? toP.name : "")}</strong> · ${esc(formatShortDate(n.createdAt))}</div>
+                </div>
+                <button type="button" class="icon-btn" data-delete-lovenote="${esc(n.id)}" title="Borrar notita" aria-label="Borrar notita">×</button>
+              </div>
+            `;
+          })
+          .join("")}</div>`
+      : `<div class="page-subtitle">Todavía no hay notitas. ¡Dejale un mensaje lindo de apoyo!</div>`;
+
+    return `
+      <section class="love-banner">
+        <div class="love-banner-head">
+          <h2 class="love-banner-title">💌 ${esc(heading)}</h2>
+          <button type="button" class="btn btn-primary btn-sm" data-action="new-lovenote">+ Dejar notita</button>
+        </div>
+        ${notesHtml}
+      </section>
+    `;
+  };
+
   const renderResumen = () => {
     const container = document.getElementById("viewContainer");
 
@@ -874,6 +912,7 @@
         .slice(0, 6);
 
       container.innerHTML = `
+        ${renderLoveNotesBanner(null)}
         <div class="together-grid">${cards}</div>
         <article class="card">
           <div class="card-head">
@@ -898,6 +937,7 @@
     const hasHours = st.totalCredits > 0;
 
     container.innerHTML = `
+      ${renderLoveNotesBanner(profile.id)}
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">Avance de la carrera</div>
@@ -1474,17 +1514,19 @@
     if (!slots.length) {
       return `<div class="empty-state">Todavía no hay horarios cargados para ${esc(profile.name)}. Tocá <strong>+ Agregar horario</strong> para armar la semana.</div>`;
     }
+    const todayNum = new Date().getDay();
     const dayCards = Object.entries(DAYS_ES)
       .map(([dayNum, dayName]) => {
         const daySlots = slots
           .filter((s) => Number(s.day) === Number(dayNum))
           .sort((a, b) => String(a.startTime || "").localeCompare(String(b.startTime || "")));
         if (!daySlots.length) return "";
+        const isToday = Number(dayNum) === todayNum;
         return `
-          <div class="schedule-day-card">
+          <div class="schedule-day-card ${isToday ? "is-today" : ""}">
             <h3 class="schedule-day-title">
-              <span>${esc(dayName)}</span>
-              <span class="badge badge-pendiente">${daySlots.length}</span>
+              <span>${esc(dayName)}${isToday ? " · Hoy" : ""}</span>
+              <span class="badge ${isToday ? "badge-cursando" : "badge-pendiente"}">${daySlots.length}</span>
             </h3>
             <div class="schedule-slot-list">
               ${daySlots
@@ -1492,9 +1534,9 @@
                   (s) => `
                 <div class="schedule-slot">
                   <div>
-                    <div class="schedule-time">${esc(s.startTime)} – ${esc(s.endTime)}</div>
+                    <span class="schedule-time">${esc(s.startTime)} – ${esc(s.endTime)} hs</span>
                     <div class="schedule-subject">${esc(s.subjectName)}</div>
-                    ${s.location ? `<div class="schedule-loc">${esc(s.location)}</div>` : ""}
+                    ${s.location ? `<div class="schedule-loc">📍 ${esc(s.location)}</div>` : ""}
                     ${s.notes ? `<div class="schedule-loc">${esc(s.notes)}</div>` : ""}
                   </div>
                   <button type="button" class="btn btn-secondary btn-sm" data-edit-schedule="${esc(s.id)}">Editar</button>
@@ -1537,6 +1579,22 @@
     const profile = getProfile(state.selectedProfile);
     const slots = all.filter((s) => s.profileId === profile.id);
     container.innerHTML = renderScheduleProfileHtml(profile, slots);
+  };
+
+  const openLoveNoteModal = () => {
+    const modal = document.getElementById("loveNoteModal");
+    const fromSel = document.getElementById("loveFromId");
+    const toSel = document.getElementById("loveToId");
+    const options = state.data.profiles.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+    fromSel.innerHTML = options;
+    toSel.innerHTML = options;
+
+    const current = state.selectedProfile === "juntos" ? state.data.profiles[0].id : state.selectedProfile;
+    const other = state.data.profiles.find((p) => p.id !== current)?.id || current;
+    toSel.value = current;
+    fromSel.value = other;
+    document.getElementById("loveMessage").value = "";
+    modal.showModal();
   };
 
   const openReminderModal = (remId = null, defaultProfileId = null) => {
@@ -1735,6 +1793,20 @@
         if (act === "new-exam") openExamModal();
         if (act === "new-reminder") openReminderModal(null, pid);
         if (act === "new-schedule") openScheduleModal(null, pid);
+        if (act === "new-lovenote") openLoveNoteModal();
+        return;
+      }
+      const lovePresetBtn = e.target.closest("[data-love-preset]");
+      if (lovePresetBtn) {
+        document.getElementById("loveMessage").value = lovePresetBtn.getAttribute("data-love-preset");
+        return;
+      }
+      const delLoveBtn = e.target.closest("[data-delete-lovenote]");
+      if (delLoveBtn) {
+        const nid = delLoveBtn.getAttribute("data-delete-lovenote");
+        state.data.loveNotes = (state.data.loveNotes || []).filter((n) => n.id !== nid);
+        saveData();
+        render();
         return;
       }
       const editSubBtn = e.target.closest("[data-edit-subject]");
@@ -1905,6 +1977,23 @@
       state.data.exams = state.data.exams.filter((ex) => ex.id !== id);
       saveData();
       document.getElementById("examModal").close();
+      render();
+    });
+
+    document.getElementById("loveNoteForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("loveMessage").value.trim();
+      if (!msg) return;
+      state.data.loveNotes = Array.isArray(state.data.loveNotes) ? state.data.loveNotes : [];
+      state.data.loveNotes.push({
+        id: uid("note"),
+        fromProfileId: document.getElementById("loveFromId").value,
+        toProfileId: document.getElementById("loveToId").value,
+        message: msg,
+        createdAt: new Date().toISOString().slice(0, 10),
+      });
+      saveData();
+      document.getElementById("loveNoteModal").close();
       render();
     });
 
